@@ -1,0 +1,16 @@
+# Local-only planning notes (never commit)
+plan.md
+.claude/
+
+# Downloaded corpus (fetched by ingest.py at the pinned commit)
+corpus/
+
+# Generated artifacts (rebuilt from code)
+*.npy
+*.pkl
+
+# Python / Jupyter / macOS / secrets
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+.env
