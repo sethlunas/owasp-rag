@@ -1,2 +1,22 @@
-LLM tag: llama3.1:8b
-LLM ID: 46e0c10c039e
+# All experiment settings live here. Code reads this file; no magic numbers in code.
+
+corpus:
+  repo: https://github.com/OWASP/CheatSheetSeries.git
+  commit: f9bd7a92563e79f8e2e5c5da727ca0929fe4cd89   # pinned: Nov 29, 2026
+  path: corpus/CheatSheetSeries
+
+chunking:
+  max_words: 400   # split sections longer than this
+  min_words: 40    # merge sections shorter than this into a neighbor
+
+embedding:
+  model: BAAI/bge-small-en-v1.5
+
+retrieval:
+  top_k: 5
+  rrf_k: 60
+
+llm:
+  model: llama3.1:8b   # Ollama ID 46e0c10c039e
+  temperature: 0
+  seed: 42             # any fixed number works; what matters is that it never changes
