@@ -1,7 +1,7 @@
 Authorization
 Insecure_Direct_Object_Reference_Prevention
 Server_Side_Request_Forgery_Prevention
-Cross_Site_Request_Forgery_Prevention
+Cross-Site_Request_Forgery_Prevention
 HTTP_Headers
 Content_Security_Policy
 Software_Supply_Chain_Security
