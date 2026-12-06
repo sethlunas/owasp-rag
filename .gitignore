@@ -1,5 +1,4 @@
-# Local-only planning notes (never commit)
-plan.md
+# Local-only (never commit)
 .claude/
 
 # Downloaded corpus (fetched by ingest.py at the pinned commit)
