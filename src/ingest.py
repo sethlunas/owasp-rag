@@ -13,18 +13,21 @@ import yaml
 # That way paths work no matter which folder the script is ran from.
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-def load_config(path):
-    '''Read config.yaml and return it as a dict.''' # Step A
+def load_config(path: Path) -> dict: 
+    """Read config.yaml and return it as a dict"""
+    with open(path, encoding="utf-8") as f:
+        return yaml.safe_load(f)
 
-    with open(f"{REPO_ROOT}/config.yaml", encoding="utf-8") as f:
-        data = yaml.safe_load(f)
-
-    return data
-
-
-
-def read_sheet_names(path):
+def read_sheet_names(path: Path) -> list:
     '''Read data/sheets.txt and return a list of sheet names.''' # Step A / E
+    text = path.read_text(encoding="utf-8") # read file and save it as one string
+    text = text.splitlines() # returns a list and breaks text by line boundaries
+    sheets = []
+    for line in text:
+        line = line.strip()
+        if line:
+            sheets.append(line) # cleans line of spaces, tabs, newlines
+    return sheets
 
 def ensure_corpus(cfg):
     '''Download the corpus at the pinned commit if it isn't there yet.''' # Step F
@@ -40,8 +43,17 @@ def make_chunks(sheet_name, sections):
 
 def main():
     cfg = load_config(REPO_ROOT / "config.yaml")
-    print(cfg["corpus"]["path"])
+    corpus_path = REPO_ROOT / cfg["corpus"]["path"] 
+
+    names = read_sheet_names(REPO_ROOT / "data" / "sheets.txt")
+    print(len(names))
+
     # Step A: build the path to Password_Storage_Cheat_Sheet.md and print its first 500 characters
+    print(corpus_path)
+    sample_sheet = corpus_path / "cheatsheets" / "Password_Storage_Cheat_Sheet.md"
+    text = sample_sheet.read_text(encoding="utf-8") # for reading a .txt file
+    text = text[:500]
+    print(text)
 
 if __name__ == "__main__":
     main()
