@@ -44,7 +44,7 @@ product would re-index regularly.
 
 **Decision:** Index 25 cheat sheets (about 85k words), chosen so every Top 10:2025 category is covered.
 
-**Options considered:** All ~100 sheets · A hand-picked subset mapped to the Top 10
+**Options considered:** All 142 sheets at the pinned commit · A hand-picked subset mapped to the Top 10
 
 **Why:** Mapping to the Top 10 gives the corpus a clear, defensible scope, and it guarantees the evaluation
 questions can cover every category. Two sheets were excluded on purpose: `Access_Control` is an 18-word stub
@@ -55,18 +55,32 @@ somewhere else.
 
 ---
 
-## 4. Chunk by heading, with a size cap
+## 4. Chunk by heading, with size limits
 
-**Decision:** Split each sheet on its `##`/`###` headings. Split sections over ~400 words (with a small
-overlap), merge sections under ~40 words into a neighbor, and start each chunk with `Sheet > Section`.
+**Decision:** Split each sheet on its `##`/`###` headings (`####` stays inside its parent). Then fix
+sizes: merge sections under 40 words into the next section (or the previous one if it's the last in
+the sheet), and split sections over 250 words into overlapping pieces (40-word overlap). Each chunk
+starts with `Sheet > Section`.
 
-**Options considered:** Fixed-size chunks (e.g., 300 tokens with overlap) · Heading-based chunks
+**Options considered:** Fixed-size chunks (e.g., 300 tokens with overlap) · Heading-based chunks ·
+A 400-word vs. 250-word size cap
 
-**Why:** A heading-based chunk is a named section, so a citation means something ("Password Storage >
-scrypt"). Fixed-size chunks cut mid-thought and make citations vague. The `Sheet > Section` prefix puts the
-title words into the chunk text, so both searches can match on them.
+**Why:**
+- A heading-based chunk is a named section, so a citation means something ("Password Storage >
+  scrypt"). Fixed-size chunks cut mid-thought and make citations vague.
+- The splitter tracks code fences, so `#` comments inside code examples (11 across the 25 sheets)
+  aren't mistaken for headings.
+- The cap was lowered from 400 to 250 words after measuring. bge-small reads at most 512 tokens, and
+  these sheets average ~1.6 tokens per word (2.4+ in code-heavy sections). 400 words is ~650 tokens,
+  so the end of each chunk would be silently cut off. 250 words is ~400 tokens.
+- Small sections (92 of 509, 26 of them empty) are merged because tiny chunks carry little meaning
+  but still compete for the 5 retrieval slots.
+- The overlap keeps a sentence that's cut at a split boundary whole in at least one piece.
+- The `Sheet > Section` prefix puts the title words into the chunk text, so both searches can match
+  on them.
 
-**Trade-off:** Chunk sizes vary, so some chunks carry more context than others.
+**Trade-off:** Chunk sizes still vary, and code-heavy chunks can still exceed 512 tokens and get
+truncated.
 
 ---
 
@@ -143,7 +157,7 @@ Everything else stays fixed: top-k = 5, the same prompt, the same LLM, the same 
 ## 10. LLM: local model through Ollama
 
 **Decision:** Generate answers with a local ~7–8B instruct model through Ollama, with temperature 0, a fixed
-seed, and a pinned model tag. (Model: TODO, chosen in Phase 1.)
+seed, and a pinned model tag. Model: `llama3.1:8b` (Ollama ID `46e0c10c039e`), set in `config.yaml`.
 
 **Options considered:** A paid API (e.g., OpenAI, Anthropic) · A local model through Ollama
 
@@ -208,3 +222,18 @@ corpus versions could quietly change the numbers.
 
 **Trade-off:** Only the packages the code uses directly are pinned. Their own dependencies can still drift,
 which is a small risk accepted to keep `requirements.txt` readable.
+
+---
+
+## 14. Download the corpus with a shallow fetch
+
+**Decision:** `ingest.py` downloads only the pinned commit (`git init` → `git fetch --depth 1 <repo>
+<commit>` → `git checkout FETCH_HEAD`), and skips the download if the corpus folder already exists.
+
+**Options considered:** Full `git clone`, then checkout · Shallow fetch of one commit · Committing the
+25 sheets to this repo
+
+**Why:** A full clone pulls OWASP's entire history (~2.9 GB). Fetching one commit is ~41 MB and gives
+the exact same files. Skipping an existing folder makes re-runs instant.
+
+**Trade-off:** The first run needs git and a network connection.
