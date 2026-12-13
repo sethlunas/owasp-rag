@@ -67,9 +67,44 @@ def split_on_headings(text: str) -> list[tuple]:
     return result
 
 
-
-def fix_sizes(sections, min_words, max_words):
+def fix_sizes(sections, min_words, max_words, overlap_words):
     '''Merge sections that are too small, split ones that are too big.''' # Step C
+    merged = []
+    pocket = "" # text from small sections, waiting
+
+    # Pass 1: merge, section is too small
+    for title, text in sections:
+        text = f"{pocket}\n\n{text}".strip()
+        pocket = "" # pocket is now empty
+        if len(text.split()) < min_words:
+            pocket = text # still too small, carry it forward
+        else:
+            merged.append((title, text)) # big enough: save it
+
+    if pocket:
+        if merged:
+            old_title, old_text = merged[-1]
+            merged[-1] = (old_title, f"{old_text}\n\n{pocket}")
+        else:
+            merged.append((sections[-1][0], pocket))
+
+    # Pass 2: split, section is too big
+    result = []
+    for title, text in merged:
+        if len(text.split()) > max_words:
+            words = text.split()
+
+            for i in range(0, len(words), max_words - overlap_words):
+                chunk = " ".join(words[i:i + max_words])
+                result.append((title, chunk))
+                if i + max_words >= len(words):
+                    break
+        else:
+            result.append((title, text))
+
+    return result
+
+    
 
 def make_chunks(sheet_name, sections):
     '''Turn sections into chunk dicts: id, sheet, section, text (with prefix).''' # Step D
@@ -82,7 +117,8 @@ def main():
     print(len(names))
 
     # Step A: build the path to Password_Storage_Cheat_Sheet.md and print its first 500 characters
-    sample_sheet = corpus_path / "cheatsheets" / "Password_Storage_Cheat_Sheet.md"
+    name = "Server_Side_Request_Forgery_Prevention"
+    sample_sheet = corpus_path / "cheatsheets" / f"{name}_Cheat_Sheet.md"
     text = sample_sheet.read_text(encoding="utf-8") # for reading a .txt file
     print(text[:500])
 
@@ -91,7 +127,12 @@ def main():
     print(len(sections))
     for title, body in sections[:3]:
         print(title, "|", len(body.split()), "words")
-    
+
+    # Step C: testing
+    merged = fix_sizes(sections, cfg["chunking"]["min_words"], cfg["chunking"]["max_words"], cfg["chunking"]["overlap_words"])
+    print(len(merged))
+    for title, body in merged[:3]:
+        print(title, "|", len(body.split()), "words")
 
 
 if __name__ == "__main__":
