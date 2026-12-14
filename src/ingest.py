@@ -4,8 +4,9 @@ ingest.py: turn the chosen OWASP cheat sheets into chunks.
 pipeline: make sure the corpus exist -> read the chosen sheets
     -> split on headings -> fix chunk sizes -> save data/chunks.jsonl
 """
-import json
+import json, re
 from pathlib import Path
+from collections import Counter
 
 import yaml
 
@@ -67,7 +68,7 @@ def split_on_headings(text: str) -> list[tuple]:
     return result
 
 
-def fix_sizes(sections, min_words, max_words, overlap_words):
+def fix_sizes(sections: list[tuple], min_words: int, max_words: int, overlap_words: int) -> list[tuple]:
     '''Merge sections that are too small, split ones that are too big.''' # Step C
     merged = []
     pocket = "" # text from small sections, waiting
@@ -104,10 +105,42 @@ def fix_sizes(sections, min_words, max_words, overlap_words):
 
     return result
 
-    
+def sluggify(title: str) -> str: 
+    """Helper function: 
+    E.g.: 'Hashing vs Encryption' -> 'hashing-vs-encryption'
+    """
+    slug = title.lower().replace(" ", "-")
+    return re.sub(r"[^a-z0-9-]", "", slug) # keep only letters, digits, hyphens
 
-def make_chunks(sheet_name, sections):
+def make_chunks(sheet_name: str, sections: list[tuple]) -> list[dict]: 
     '''Turn sections into chunk dicts: id, sheet, section, text (with prefix).''' # Step D
+    titles = [title for title, text in sections]
+    counts = Counter(titles)
+    chunks = []
+    seen = {}
+
+    for title, text in sections:
+        slug = sluggify(title)
+        section_id = f"{sheet_name}#{slug}"
+
+        if counts[title] > 1:
+            seen[title] = seen.get(title, 0) + 1
+            chunk_id = f"{section_id}-{seen[title]}"
+        else:
+            chunk_id = section_id
+
+        chunk = {
+            "id": chunk_id,
+            "section_id": section_id,
+            "sheet": sheet_name,
+            "section": title,
+            "text": f"{sheet_name.replace('_', ' ')} > {title}\n\n{text}",
+            "url": f"https://cheatsheetseries.owasp.org/cheatsheets/{sheet_name}_Cheat_Sheet.html#{slug}"
+        }
+        chunks.append(chunk)
+
+    return chunks
+
 
 def main():
     cfg = load_config(REPO_ROOT / "config.yaml") # loads configurations as a dictionary
@@ -117,10 +150,9 @@ def main():
     print(len(names))
 
     # Step A: build the path to Password_Storage_Cheat_Sheet.md and print its first 500 characters
-    name = "Server_Side_Request_Forgery_Prevention"
+    name = "Password_Storage"
     sample_sheet = corpus_path / "cheatsheets" / f"{name}_Cheat_Sheet.md"
     text = sample_sheet.read_text(encoding="utf-8") # for reading a .txt file
-    print(text[:500])
 
     # Step B: testing
     sections = split_on_headings(text)
@@ -133,6 +165,11 @@ def main():
     print(len(merged))
     for title, body in merged[:3]:
         print(title, "|", len(body.split()), "words")
+
+    # Step D: testing
+    chunks = make_chunks(name, merged)
+    print(len(chunks))
+    print(chunks[:2])
 
 
 if __name__ == "__main__":
