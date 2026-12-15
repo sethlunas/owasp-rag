@@ -7,6 +7,7 @@ pipeline: make sure the corpus exist -> read the chosen sheets
 import json, re
 from pathlib import Path
 from collections import Counter
+import subprocess
 
 import yaml
 
@@ -20,7 +21,7 @@ def load_config(path: Path) -> dict:
         return yaml.safe_load(f)
 
 def read_sheet_names(path: Path) -> list:
-    """Read data/sheets.txt and return a list of sheet names.""" # Step A / E
+    """Read data/sheets.txt and return a list of sheet names.""" 
     text = path.read_text(encoding="utf-8") # read file and save it as one string
     text = text.splitlines() # returns a list and breaks text by line boundaries
     sheets = []
@@ -30,8 +31,34 @@ def read_sheet_names(path: Path) -> list:
             sheets.append(line) # cleans line of spaces, tabs, newlines
     return sheets
 
-def ensure_corpus(cfg):
-    '''Download the corpus at the pinned commit if it isn't there yet.''' # Step F
+def ensure_corpus(cfg: dict) -> Path: 
+    """Make sure the OWASP corpus is on disk at the pinned commit. Returns its path.
+
+    If the folder is missing, download ONLY the pinned commit (shallow fetch: 
+    ~41 MB instead of the full 2.9 GB history). Either way, verify the commit.
+    """
+    repo_url = cfg["corpus"]["repo"]
+    commit = cfg["corpus"]["commit"]
+    path = REPO_ROOT / cfg["corpus"]["path"]
+
+    if not path.exists():
+        print(f"Corpus not found. Fetching commit {commit[:7]} ...")
+        path.mkdir(parents=True)
+        # check=True: stop with an error if any git command fails
+        for cmd in (["git", "init", "--quiet"],
+                    ["git", "fetch", "--quiet", "--depth", "1", repo_url, commit],
+                    ["git", "checkout","--quiet", "FETCH_HEAD"]):
+            subprocess.run(cmd, cwd=path, check=True)
+
+    # Reproducibility guard: refuse to run on the wrong version of the sheets
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=path, check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+    if head != commit:
+        raise RuntimeError(f"Corpus is at {head[:7]}, expected {commit[:7]}. "
+                           f"Delete {path} and re-run to re-fetch.")
+
+    return path
 
 def split_on_headings(text: str) -> list[tuple]:
     """Split one sheet's Markdown into a list of (section_title, section_text).
@@ -80,7 +107,7 @@ def split_on_headings(text: str) -> list[tuple]:
 
 
 def fix_sizes(sections: list[tuple], min_words: int, max_words: int, overlap_words: int) -> list[tuple]:
-    '''Merge sections that are too small, split ones that are too big.''' # Step C
+    '''Merge sections that are too small, split ones that are too big.''' 
     merged = []
     pocket = "" # text from small sections, waiting
 
@@ -124,7 +151,7 @@ def sluggify(title: str) -> str:
     return re.sub(r"[^a-z0-9-]", "", slug) # keep only letters, digits, hyphens
 
 def make_chunks(sheet_name: str, sections: list[tuple]) -> list[dict]: 
-    '''Turn sections into chunk dicts: id, sheet, section, text (with prefix).''' # Step D
+    '''Turn sections into chunk dicts: id, sheet, section, text (with prefix).''' 
     titles = [title for title, text in sections]
     counts = Counter(titles)
     chunks = []
@@ -163,7 +190,7 @@ def save_chunks(chunks: list[dict], path: Path) -> None:
 def main():
     cfg = load_config(REPO_ROOT / "config.yaml") # loads configurations as a dictionary
 
-    corpus_path = REPO_ROOT / cfg["corpus"]["path"]
+    corpus_path = ensure_corpus(cfg)
 
     names = read_sheet_names(REPO_ROOT / "data" / "sheets.txt") # 25
 
