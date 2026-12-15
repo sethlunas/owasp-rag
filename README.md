@@ -25,3 +25,15 @@ Exact versions are pinned in `requirements.txt` (Python 3.11).
 OWASP Cheat Sheet Series (https://github.com/OWASP/CheatSheetSeries), pinned to commit
 `f9bd7a92563e79f8e2e5c5da727ca0929fe4cd89`. Licensed under CC BY-SA 4.0. The corpus is downloaded by the
 code and is not stored in this repository.
+
+**Corpus snapshot:**
+
+| | |
+|---|---|
+| Commit | `f9bd7a9` (Nov 29, 2026) |
+| Sheets used | 25 of 142, mapped to the OWASP Top 10:2025 (list in `data/sheets.txt`) |
+| Size | 84,678 words |
+| Chunks | 577 (from 509 heading sections; 422 distinct sections after merging) |
+
+The corpus is pinned so that everyone runs on the exact text the evaluation questions were written against.
+See `docs/DESIGN.md` (#2, #3, #4) for the reasoning.
