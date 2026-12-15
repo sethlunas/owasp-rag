@@ -43,26 +43,37 @@ def split_on_headings(text: str) -> list[tuple]:
     current_lines = [] # list of the section being built
     result = [] 
     
+    # Single pass over the sheet, line by line (a small state machine).
+    # State: in_fence (inside a code block?), current_title + current_lines
+    # (the section being built). A new heading "flushes" the current section.
     for line in text.splitlines():
-        stripped = line.strip()
+        stripped = line.strip()   # so indented fences (e.g. in lists) are still detected
 
+        # A fence line opens/closes a code block. A line like ```url``` opens AND
+        # closes on the same line, so it's inline code, not a fence.
         is_fence = (stripped.startswith(("```", "~~~")) and stripped[:3] not in stripped[3:])
 
+        # Order matters: check fences first, so a "# comment" inside code is
+        # never mistaken for a heading.
         if is_fence:
-            in_fence = not in_fence
-            current_lines.append(line)
+            in_fence = not in_fence            # toggle: open -> close -> open ...
+            current_lines.append(line)         # keep code in the chunk
         elif in_fence:
-            current_lines.append(line)
+            current_lines.append(line)         # inside code: plain text, never a heading
         elif line.startswith(("## ", "### ")):
+            # New section starts: save the previous one (if any), then reset.
             if current_title:
+                # Save the finished section as a (title, text) tuple:
+                # join its lines back into one string, then trim blank lines at the edges.
                 result.append((current_title, "\n".join(current_lines).strip()))
-            current_title = line.lstrip("#").strip()
+            current_title = line.lstrip("#").strip()   # "## Salting" -> "Salting"
             current_lines = []
         elif line.startswith("# "):
-            continue 
+            continue                           # sheet title, not a section
         else:
-            current_lines.append(line)
+            current_lines.append(line)         # regular text (#### stays in its parent)
 
+    # The loop ends without a final heading, so save the last section here.
     if current_title:
         result.append((current_title, "\n".join(current_lines).strip()))
     return result
@@ -141,35 +152,41 @@ def make_chunks(sheet_name: str, sections: list[tuple]) -> list[dict]:
 
     return chunks
 
+def save_chunks(chunks: list[dict], path: Path) -> None:
+    """Write chunks to a .jsonl file: one JSON object per line."""
+    path.parent.mkdir(parents=True, exist_ok=True) # make data/ if it's missing
+    with open(path, "w", encoding="utf-8") as f:
+        for chunk in chunks:
+            # ensure_ascii=False keeps characters like '-' readable instead of \u2011
+            f.write(json.dumps(chunk, ensure_ascii=False) + "\n")
 
 def main():
     cfg = load_config(REPO_ROOT / "config.yaml") # loads configurations as a dictionary
-    corpus_path = REPO_ROOT / cfg["corpus"]["path"] 
 
-    names = read_sheet_names(REPO_ROOT / "data" / "sheets.txt")
-    print(len(names))
+    corpus_path = REPO_ROOT / cfg["corpus"]["path"]
 
-    # Step A: build the path to Password_Storage_Cheat_Sheet.md and print its first 500 characters
-    name = "Password_Storage"
-    sample_sheet = corpus_path / "cheatsheets" / f"{name}_Cheat_Sheet.md"
-    text = sample_sheet.read_text(encoding="utf-8") # for reading a .txt file
+    names = read_sheet_names(REPO_ROOT / "data" / "sheets.txt") # 25
 
-    # Step B: testing
-    sections = split_on_headings(text)
-    print(len(sections))
-    for title, body in sections[:3]:
-        print(title, "|", len(body.split()), "words")
+    min_words = cfg["chunking"]["min_words"]
+    max_words = cfg["chunking"]["max_words"]
+    overlap_words = cfg["chunking"]["overlap_words"]
 
-    # Step C: testing
-    merged = fix_sizes(sections, cfg["chunking"]["min_words"], cfg["chunking"]["max_words"], cfg["chunking"]["overlap_words"])
-    print(len(merged))
-    for title, body in merged[:3]:
-        print(title, "|", len(body.split()), "words")
+    all_chunks = []
 
-    # Step D: testing
-    chunks = make_chunks(name, merged)
-    print(len(chunks))
-    print(chunks[:2])
+    for sheet_name in names:
+        # Read file
+        sheet = corpus_path / "cheatsheets" / f"{sheet_name}_Cheat_Sheet.md"
+        text = sheet.read_text(encoding="utf-8")
+
+        sections = split_on_headings(text)
+        resized = fix_sizes(sections, min_words, max_words, overlap_words)
+        chunks = make_chunks(sheet_name, resized)
+        all_chunks.extend(chunks)
+
+    save_path = REPO_ROOT / "data" / "chunks.jsonl"
+    save_chunks(all_chunks, save_path)
+
+    print(len(all_chunks))
 
 
 if __name__ == "__main__":
