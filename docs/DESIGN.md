@@ -173,11 +173,12 @@ Temperature 0 and a fixed seed keep answers repeatable. A 7–8B model fits in 1
 
 ---
 
-## 11. Evaluation set: 30 questions, written from the sheets
+## 11. Evaluation set: 25 questions, written from the sheets
 
-**Decision:** 30 questions (~24 answerable, ~6 unanswerable), each tagged as **exact-term** or
-**paraphrase**, with a reference answer and the section(s) that contain it. Written by hand from the cheat
-sheets. (Planned at 40, cut to 30 for time; 40 if time allows.)
+**Decision:** 25 questions: 19 answerable (8 **exact-term**, 11 **paraphrase**) and 6 unanswerable. Each
+answerable question has a reference answer and the section(s) that contain it. q01-q10 were written by hand
+from the cheat sheets. q11-q20 were drafted by an AI assistant (Claude) from the cheat sheets and approved by
+the author. q21-q25 were written by the author and reworded by Claude. (Planned at 40, cut to 25 for time.)
 
 **Why:**
 - The tags show *where* hybrid helps, not just *whether*: exact-term questions should favor BM25, and
@@ -187,9 +188,11 @@ sheets. (Planned at 40, cut to 30 for time; 40 if time allows.)
   retrieval isn't scored as a miss.
 - The questions are a held-out test set: no settings are tuned against them. Settings are frozen before the
   final runs.
-- 30 rather than 10: with 10 questions, one lucky or unlucky question moves a score by 10 points.
+- 25 rather than 10: with 10 questions, one lucky or unlucky question moves a score by 10 points. With 19
+  answerable questions, it's still about 5 points.
 
-**Trade-off:** Small set, one author, so the results come with wide error bars.
+**Trade-off:** Small set, so the results come with wide error bars. Nine of the 11 paraphrases were drafted by
+AI, so question style and author can't be separated.
 
 ---
 
@@ -205,7 +208,9 @@ sheets. (Planned at 40, cut to 30 for time; 40 if time allows.)
 
 **Options considered:** Hand grading · An LLM grading the answers ("LLM-as-judge")
 
-**Why:** 30 questions × 3 configurations = 90 answers, which is about 1.5 hours to grade by hand. That's
+**Why:** 19 answerable questions × 3 configurations = 57 answers, which is feasible to grade by hand. System
+names were hidden while grading, and abstention on the unanswerable questions is scored automatically. Claude
+suggested the rubric and flagged grades that didn't match it, and the author made every final decision. That's
 more trustworthy and easier to defend than an LLM judge, which has its own biases. Timing retrieval and
 generation separately shows where the time actually goes.
 
