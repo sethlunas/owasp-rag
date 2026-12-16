@@ -3,7 +3,9 @@ retrieve.py: given a question, find the most relevant chunks.
 
 Design A (dense): embed the question -> dot product with every chunk -> top k
 """
+import re
 import numpy as np
+from rank_bm25 import BM25Okapi
 from sentence_transformers import SentenceTransformer
 
 from index import load_chunks
@@ -17,6 +19,16 @@ def dense_search(question: str, model: SentenceTransformer, embeddings: np.ndarr
 
     scores = embeddings @ question_vector   # (577, 384) @ (384, ) -> (577,)
     ranked = np.argsort(scores)[::-1]
+    return [(int(i), float(scores[i])) for i in ranked[:top_k]]
+
+def tokenize(text: str) -> list[str]:
+    """Lowercase the text and split it into words (letters and digits only)."""
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+def bm25_search(question: str, bm25: BM25Okapi, top_k: int) -> list[tuple]:
+    scores = bm25.get_scores(tokenize(question))
+    ranked = np.argsort(scores)[::-1]
+
     return [(int(i), float(scores[i])) for i in ranked[:top_k]]
 
 def main():
@@ -35,6 +47,11 @@ def main():
     for index, score in results:
         print(f"\n{score:.3f} {chunks[index]['id']}")
         print(chunks[index]["text"][:200])
+
+    bm25 = BM25Okapi([tokenize(chunk["text"]) for chunk in chunks]) # count words in every chunk
+    print("\nBM25:")
+    for index, score in bm25_search(question, bm25, cfg["retrieval"]["top_k"]):
+        print(f"{score:.3f} {chunks[index]['id']}")
 
 if __name__ == "__main__":
     main()

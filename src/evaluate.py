@@ -118,7 +118,7 @@ def main():
     known = {chunk["section_id"] for chunk in chunks}
     for row in questions.itertuples():
         assert row.answerable in ("y", "n"), f"{row.id}: answerable must be y or n"
-        gold = row.gold_section_ids.split(";") if row.gold_section_ids else []
+        gold = str(row.gold_section_ids).split(";") if row.gold_section_ids else []
         assert bool(gold) == (row.answerable == "y"), f"{row.id}: gold ids don't match answerable"
         for section_id in gold:
             assert section_id in known, f"{row.id}: unknown section {section_id}"
