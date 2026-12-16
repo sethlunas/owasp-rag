@@ -34,6 +34,14 @@ Sources:
 Question: {question}
 Answer:"""
 
+def build_baseline_prompt(question: str) -> str:
+    """Prompt for the no-retrieval baseline: the question alone, no sources."""
+
+    return f"""Answer this secure-coding question briefly.
+
+Question: {question}
+Answer:"""
+
 def ask_llm(prompt: str, llm_cfg: dict) -> str:
     """Send one prompt to the local Ollama model and return its answer."""
     response = ollama.chat(
