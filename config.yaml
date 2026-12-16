@@ -22,3 +22,4 @@ llm:
   model: llama3.1:8b   # Ollama ID 46e0c10c039e
   temperature: 0
   seed: 42             # any fixed number works; what matters is that it never changes
+  num_ctx: 8192        # tokens Llama can read at once
