@@ -14,13 +14,14 @@ import time
 import numpy as np
 import pandas as pd
 from sentence_transformers import SentenceTransformer
+from rank_bm25 import BM25Okapi
 
 from generate import NOT_FOUND, ask_llm, build_baseline_prompt, build_prompt
 from index import load_chunks
 from ingest import REPO_ROOT, load_config
-from retrieve import dense_search
+from retrieve import dense_search, hybrid_search, tokenize
 
-CONFIGS = ["baseline", "dense"]   # Phase 4 adds "hybrid"
+CONFIGS = ["baseline", "dense", "hybrid"] 
 
 
 def recall_at_k(retrieved: list[str], gold: list[str]) -> int:
@@ -40,7 +41,7 @@ def reciprocal_rank(retrieved: list[str], gold: list[str]) -> float:
 
 
 def run_question(row, config: str, chunks: list[dict], embeddings: np.ndarray,
-                 model: SentenceTransformer, cfg: dict, use_llm: bool) -> dict:
+                 model: SentenceTransformer, bm25: BM25Okapi, cfg: dict, use_llm: bool) -> dict:
     """Run one question through one configuration. Returns one row of answers.csv."""
     # Step 1: retrieve (the baseline skips this)
     start = time.perf_counter()
@@ -48,6 +49,9 @@ def run_question(row, config: str, chunks: list[dict], embeddings: np.ndarray,
     if config == "dense":
         results = dense_search(row.question, model, embeddings,
                                cfg["embedding"]["query_prefix"], cfg["retrieval"]["top_k"])
+    elif config == "hybrid":
+        results = hybrid_search(row.question, model, embeddings, bm25, cfg["embedding"]["query_prefix"],
+                                cfg["retrieval"]["rrf_k"], cfg["retrieval"]["top_k"])
     retrieval_ms = (time.perf_counter() - start) * 1000
 
     top_chunks = [chunks[index] for index, score in results]
@@ -110,6 +114,7 @@ def main():
     embeddings = np.load(REPO_ROOT / "data" / "embeddings.npy")
     assert embeddings.shape[0] == len(chunks), "stale embeddings: re-run index.py"
     model = SentenceTransformer(cfg["embedding"]["model"])
+    bm25 = BM25Okapi([tokenize(chunk["text"]) for chunk in chunks])
 
     # keep_default_na=False: empty cells stay "" instead of becoming NaN
     questions = pd.read_csv(REPO_ROOT / "data" / "eval_questions.csv", keep_default_na=False)
@@ -132,7 +137,7 @@ def main():
     for config in CONFIGS:
         for row in questions.itertuples():
             print(f"{config:10} {row.id}", flush=True)
-            rows.append(run_question(row, config, chunks, embeddings, model, cfg, use_llm))
+            rows.append(run_question(row, config, chunks, embeddings, model, bm25, cfg, use_llm))
 
     answers = pd.DataFrame(rows)
     metrics = summarize(answers)
