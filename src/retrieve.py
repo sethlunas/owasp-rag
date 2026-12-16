@@ -31,6 +31,26 @@ def bm25_search(question: str, bm25: BM25Okapi, top_k: int) -> list[tuple]:
 
     return [(int(i), float(scores[i])) for i in ranked[:top_k]]
 
+def rrf_fuse(rankings: list[list[tuple]], k: int, top_k: int) -> list[tuple]:
+    """Merge ranked lists with Reciprocal Rank Fusion. Returns (chunk_index, points), best
+    first."""
+    points = {}
+    for ranking in rankings:                                        # each judge
+        for rank, (index, score) in enumerate(ranking, start=1):
+            points[index] = points.get(index, 0) + 1 / (k + rank)   # each chunk they ranked
+    ranked = sorted(points.items(), key=lambda pair: pair[1], reverse=True)
+
+    return ranked[:top_k]
+
+def hybrid_search(question: str, model: SentenceTransformer, embeddings: np.ndarray,
+                  bm25: BM25Okapi, query_prefix: str, rrf_k: int, top_k: int) -> list[tuple]:
+    """Design B: rank every chunk with dense and BM25, then merge with RRF."""
+    n = len(embeddings) # let both judges rank all the chunks
+    dense = dense_search(question, model, embeddings, query_prefix, n)
+    keyword = bm25_search(question, bm25, n)
+
+    return rrf_fuse([dense, keyword], rrf_k, top_k)
+
 def main():
     cfg = load_config(REPO_ROOT / "config.yaml")
     chunks = load_chunks(REPO_ROOT / "data" / "chunks.jsonl")
@@ -52,6 +72,11 @@ def main():
     print("\nBM25:")
     for index, score in bm25_search(question, bm25, cfg["retrieval"]["top_k"]):
         print(f"{score:.3f} {chunks[index]['id']}")
+
+    print("\nHybrid:")
+    for index, score in hybrid_search(question, model, embeddings, bm25, cfg["embedding"]["query_prefix"],
+                                      cfg["retrieval"]["rrf_k"], cfg["retrieval"]["top_k"]):
+        print(f"{score:.4f} {chunks[index]['id']}")
 
 if __name__ == "__main__":
     main()
