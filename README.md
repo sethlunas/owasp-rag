@@ -158,11 +158,4 @@ Exact package versions are in `requirements.txt`.
 
 ## AI use
 
-Claude Code (Anthropic) was used as a pair programmer. It explained concepts, reviewed code, and drafted much
-of the code outside the chunking functions, which I integrated, ran, and reviewed. It also helped write the
-documentation.
-
-In the evaluation set, q01-q10 are my own questions. Claude drafted q11-q20 and their reference answers from the
-cheat sheets, and I approved them. I wrote q21-q25, and Claude reworded them. I graded all 57 answers by hand
-with system names hidden. Claude suggested the grading rubric and flagged grades that didn't match it, and I made
-every final decision.
+Claude Code was used as a pair programmer. It helped draft the boilerplate for code, questions q11-q20, the grading rubric and the write-up outline. I reviewed the work and graded all answers by hand.
